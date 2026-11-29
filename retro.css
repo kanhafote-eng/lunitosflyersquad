@@ -512,3 +512,10 @@ html[data-theme] .lunar-sheet .button.primary,html[data-theme] .more-grid .butto
 .mq29-res{margin:0 0 6px}.mq29-hit{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:9px 10px;border-radius:12px;color:#fff;font:inherit;background:rgba(34,47,128,.5);border:1px solid rgba(255,255,255,.2)}
 .mq29-t{flex:1;min-width:0;display:flex;flex-direction:column}.mq29-t small{opacity:.75;overflow-wrap:anywhere}.mq29-show{font-size:12px;color:#ffd666;font-weight:700}
 .mq29-none{padding:10px;border-radius:12px;background:rgba(255,214,102,.12);border:1px solid rgba(255,214,102,.4)}
+/* build 31 · I already play */
+.mq30-open{display:block;width:100%;margin-top:8px}
+.mq30-wrap{position:fixed;inset:0;z-index:3000;display:grid;place-items:center;padding:16px;background:rgba(4,6,30,.6);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);overflow-y:auto}
+.mq30-card{width:min(100%,420px);padding:18px;border-radius:18px;color:#fff;background:rgba(34,47,128,.72);border:1px solid rgba(255,214,102,.6);box-shadow:0 0 22px rgba(255,214,102,.3)}
+.mq30-card h2{margin:0 0 6px}.mq30-card label{display:block;margin:10px 0 0;font-weight:700;font-size:14px}
+.mq30-card input{display:block;width:100%;box-sizing:border-box;margin-top:4px;font-size:16px;padding:11px 12px;border-radius:12px;border:1px solid rgba(255,255,255,.35);background:rgba(10,14,60,.6);color:#fff}
+.mq30-err{min-height:1.2em;color:#ffd666;font-weight:700;margin:8px 0 0}.mq30-warn{padding:8px 10px;border-radius:12px;background:rgba(255,214,102,.14);border:1px solid rgba(255,214,102,.5)}
