@@ -92,7 +92,7 @@ function doPost(e){
 var ACTION_ROLE = { sync:'player', pull:'player',
   staffLookup:'staff', staffGrant:'staff', staffRedemptions:'staff', staffHandle:'staff',
   adminGet:'admin', adminSave:'admin', adminPlayers:'admin', adminSetTrust:'admin', adminReviewPlace:'admin', adminGrant:'admin', adminLog:'admin', adminStats:'admin', adminPlayerSave:'admin', adminPlayerDelete:'admin', adminPhotoDelete:'admin',
-  presenceSync:'player', placeEdit:'player', staffPickups:'staff', staffPickupHandle:'staff', adminImportPlaces:'admin',
+  presenceSync:'player', placeEdit:'player', playerRestore:'player', staffPickups:'staff', staffPickupHandle:'staff', adminImportPlaces:'admin',
   photoUpload:'player', staffSetAge:'staff', adminPhotos:'admin', adminPhotoPick:'admin',
   adminBanner:'admin', adminBannerStop:'admin', adminBanners:'admin',
   chatSync:'player', flagPlace:'player', act:'player', ranking:'player', adminFlags:'admin', adminFlagResolve:'admin', worldPost:'player', worldGet:'player', worldThumb:'player', recoverPlayer:'player', adminChat:'admin', adminPickupPoints:'admin', adminChatSetting:'admin', adminChatHide:'admin', adminSetAccess:'admin' };
@@ -556,6 +556,17 @@ var HANDLERS = {
     var r = findRow_('Photos','PhotoId',req.id); if(!r) throw new Error('Photo not found');
     setCells_('Photos', r._row, {Pick: req.pick===true ? 'yes' : ''});
     return {ok:true};
+  },
+  playerRestore: function(req){
+    // "I already play": come back on a new phone or a new web address with your player code + nickname
+    var code = String(req.code||'').trim().toUpperCase(), name = String(req.name||'').trim().toLowerCase();
+    if(!validCode_(code) || !name) return {ok:false, error:'Enter your player code and your nickname.'};
+    var cache = CacheService.getScriptCache(), k = 'rst:'+code, fails = Number(cache.get(k)||0);
+    if(fails>=5) return {ok:false, error:'Too many tries. Wait 15 minutes and try again.'};
+    var r = findRow_('Players','Code',code);
+    if(!r || String(r.Name||'').trim().toLowerCase()!==name){ cache.put(k, String(fails+1), 900); return {ok:false, error:'We could not find a player with that code and nickname.'}; }
+    var ex = {}; try{ ex = JSON.parse(r.Extras||'{}')||{}; }catch(e){}
+    return {ok:true, player:{code:String(r.Code), name:String(r.Name), age:String(r.Age||''), look:ex.look||{}, acc:ex.acc||{o:[],e:[]}, gad:ex.gad||{o:[],e:[]}, at:Number(ex.at)||0, cd:ex.cd||[]}, state:stateSync_(String(r.Code), null, false)};
   },
   placeEdit: function(req){
     // the player who added a place may fix its details; everybody gets the change on their next refresh
