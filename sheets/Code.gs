@@ -95,7 +95,7 @@ var ACTION_ROLE = { sync:'player', pull:'player',
   presenceSync:'player', placeEdit:'player', playerRestore:'player', staffPickups:'staff', staffPickupHandle:'staff', adminImportPlaces:'admin',
   photoUpload:'player', staffSetAge:'staff', adminPhotos:'admin', adminPhotoPick:'admin',
   adminBanner:'admin', adminBannerStop:'admin', adminBanners:'admin',
-  chatSync:'player', flagPlace:'player', act:'player', ranking:'player', adminFlags:'admin', adminFlagResolve:'admin', worldPost:'player', worldGet:'player', worldThumb:'player', recoverPlayer:'player', adminChat:'admin', adminPickupPoints:'admin', adminChatSetting:'admin', adminChatHide:'admin', adminSetAccess:'admin' };
+  chatSync:'player', flagPlace:'player', act:'player', ranking:'player', adminFlags:'admin', adminFlagResolve:'admin', worldPost:'player', worldGet:'player', worldThumb:'player', recoverPlayer:'player', adminChat:'admin', adminEvents:'admin', adminPickupPoints:'admin', adminChatSetting:'admin', adminChatHide:'admin', adminSetAccess:'admin' };
 
 function auth_(req, a){
   var need = ACTION_ROLE[a]; if(!need) throw new Error('unknown action');
@@ -512,6 +512,20 @@ var HANDLERS = {
       var pw = findRow_('Players','Code',r.PlayerCode);
       return {id:r.MsgId, code:r.PlayerCode, name:r.Name, text:r.Text, at:Number(r.At), hidden:String(r.Hidden)==='yes', access:pw?String(pw.Access||''):''}; });
     return {ok:true, enabled:bool_((findRow_('Config','Key','chat.enabled')||{}).Value), rows:rows};
+  },
+  adminEvents: function(req){
+    // Zirkus Mond programme: hide a show read from the website, or add one by hand
+    function put(k, v, what){ var r = findRow_('Config','Key',k); if(r) setCells_('Config', r._row, {Value:v}); else appendObj_('Config',{Key:k,Value:v,'What it does':what}); }
+    if(Array.isArray(req.hidden)) put('events.hidden', JSON.stringify(req.hidden.slice(0,60).map(function(x){ return clean_(x,40); }).filter(String)), 'Shows hidden from the game. Edit in Admin > Shows.');
+    if(Array.isArray(req.extra)){
+      var list = req.extra.slice(0,20).map(function(e){
+        var d = (e.dates||[]).map(Number).filter(function(t){ return isFinite(t) && t>1.6e12 && t<4e12; }).slice(0,30);
+        var img = String(e.image||''), ln = String(e.link||'');
+        return {id:clean_(e.id,40)||('man'+Date.now().toString(36)), title:clean_(e.title,90), image:/^https:\/\//.test(img)?img.slice(0,300):'', link:/^https:\/\//.test(ln)?ln.slice(0,300):'', page:'', dates:d};
+      }).filter(function(e){ return e.title && e.dates.length; });
+      put('events.extra', JSON.stringify(list), 'Shows added by hand. Edit in Admin > Shows.');
+    }
+    return {ok:true};
   },
   adminPickupPoints: function(req){
     if(Array.isArray(req.points)){
