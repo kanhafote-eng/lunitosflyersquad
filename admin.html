@@ -17,9 +17,10 @@ const NAV=[
  {id:'Places',label:'Places',icon:'pin',group:'Content'},
  {id:'News',label:'News',icon:'news',group:'Content'},
  {id:'PickupPoints',label:'Pickup points',icon:'pin',group:'Content'},
+ {id:'Shows',label:'Shows',icon:'star',group:'Content'},
  {id:'Banners',label:'Announcements',icon:'mega',group:'Content'},
  {id:'Photos',label:'Photos',icon:'photo',group:'Content'}];
-const SUB={PickupPoints:'Where players can collect flyers. Zirkus Mond HQ is always the biggest pin.',dashboard:'How the game is going right now.',Players:'Find, edit, block or remove players.',Chat:'Moon chat settings and latest messages.',Flags:'Places that players reported.',Pickups:'Material requests waiting for approval.',Log:'The latest things players did.',Rewards:'Prizes players can ask for.',Cosmetics:'Outfits players can buy or find in chests.',Gadgets:'Gadgets crafted with minerals.',Config:'Points and rules. Change only the Value column.',Combos:'Bonus points for milestones.',Ranks:'Ranks and the Mondinos needed.',Places:'Where flyers can be left. New places show up here to check.',News:'News shown to players.',Banners:'Announcements on every player’s main screen.',Photos:'Sticker photos players shared, and the space they use.'};
+const SUB={Shows:'The next Zirkus Mond shows, read from zirkusmond.de every hour.',PickupPoints:'Where players can collect flyers. Zirkus Mond HQ is always the biggest pin.',dashboard:'How the game is going right now.',Players:'Find, edit, block or remove players.',Chat:'Moon chat settings and latest messages.',Flags:'Places that players reported.',Pickups:'Material requests waiting for approval.',Log:'The latest things players did.',Rewards:'Prizes players can ask for.',Cosmetics:'Outfits players can buy or find in chests.',Gadgets:'Gadgets crafted with minerals.',Config:'Points and rules. Change only the Value column.',Combos:'Bonus points for milestones.',Ranks:'Ranks and the Mondinos needed.',Places:'Where flyers can be left. New places show up here to check.',News:'News shown to players.',Banners:'Announcements on every player’s main screen.',Photos:'Sticker photos players shared, and the space they use.'};
 const nf=n=>Number(n||0).toLocaleString('en-GB');
 const fmtB=b=>{b=Number(b)||0;return b<1024?b+' B':b<1048576?(b/1024).toFixed(0)+' KB':b<1073741824?(b/1048576).toFixed(1)+' MB':(b/1073741824).toFixed(2)+' GB'};
 const ago=v=>{const t=new Date(v).getTime();if(!t)return'–';const m=Math.round((Date.now()-t)/60000);return m<2?'just now':m<60?m+' min ago':m<1440?Math.round(m/60)+' h ago':Math.round(m/1440)+' d ago'};
@@ -40,7 +41,7 @@ function boot(){
  Shell.mount({title:'Admin',items:NAV,onSignOut:()=>{Api.clear();login()},
   onReload:async()=>{try{await load();render();toast('Reloaded')}catch(x){toast(x.message,1)}},
   onSelect:(id,pg,it)=>{tab=id;pg.innerHTML=`<div class="page-head"><div><h1>${esc(it.label)}</h1><p class="sub">${esc(SUB[id]||'')}</p></div></div><div id="body"></div>`;badges();
-   const V={dashboard:dashboard,Players:players,Pickups:pickupsView,Log:logView,Photos:photosView,Banners:bannersView,PickupPoints:pointsView,Chat:chatView,Flags:flagsView};
+   const V={dashboard:dashboard,Players:players,Pickups:pickupsView,Log:logView,Photos:photosView,Banners:bannersView,PickupPoints:pointsView,Shows:showsView,Chat:chatView,Flags:flagsView};
    (V[id]||editor)()}});
  Shell.start()}
 
@@ -258,6 +259,26 @@ async function bannersView(){
 const PP_COLORS=['#35E6FF','#6EE7A8','#FFD21F','#FF8A3D','#9A6BFF','#4F8BFF','#F2F2F2'];
 let ppMap=null;
 function ppLoadLeaflet(){return new Promise((ok,no)=>{if(window.L)return ok();const l=document.createElement('link');l.rel='stylesheet';l.href='vendor/leaflet/leaflet.css';document.head.appendChild(l);const sc=document.createElement('script');sc.src='vendor/leaflet/leaflet.js';sc.onload=ok;sc.onerror=()=>no(new Error('Map library not found'));document.head.appendChild(sc)})}
+async function showsView(refresh){
+ const base=(window.MQ_CONFIG||{}).sheetUrl;$('#body').innerHTML='<div class="card"><p class="hint">Loading…</p></div>';
+ let r={};try{r=await (await fetch(base+'?action=events&all=1'+(refresh?'&refresh=1':''))).json()}catch(e){r={ok:false,error:e.message}}
+ const ev=r.events||[],hid=ev.filter(e=>e.hidden).map(e=>e.id),man=ev.filter(e=>e.manual);
+ const day=t=>new Date(t).toLocaleString('en-GB',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',timeZone:'Europe/Berlin'});
+ const checked=r.checkedAt?new Date(r.checkedAt).toLocaleString('en-GB',{timeZone:'Europe/Berlin'}):'never';
+ $('#body').innerHTML=`<div class="card"><h2>Shows in the game</h2><p class="hint">Players see the next 6 shows at the top of Notifications. The Zirkus Mond pin beats one hour before a show (SHOW) and shows 🔴 LIVE during the 2 hours after it starts.</p>
+  <p class="hint">Last read: ${esc(checked)} · source: ${esc(r.source||'none')}${r.error?` · <b style="color:#ff8a8a">problem: ${esc(r.error)}</b>`:''}</p>
+  <div class="row"><button type="button" id="sh-refresh">Read the website again</button></div>
+  ${ev.length?ev.map(e=>`<div class="card flat" style="margin:10px 0;display:flex;gap:10px;align-items:center;opacity:${e.hidden?.5:1}">${e.image?`<img src="${esc(e.image)}" alt="" style="width:64px;height:64px;object-fit:cover;border-radius:10px">`:''}<div style="flex:1;min-width:0"><b>${esc(e.title)}</b>${e.manual?' <span class="hint">(added by hand)</span>':''}<div class="hint">${e.dates.slice(0,4).map(day).map(esc).join(' · ')}${e.dates.length>4?' · +'+(e.dates.length-4)+' more':''}</div>${e.link?`<div class="hint"><a href="${esc(e.link)}" target="_blank" rel="noopener">Ticket link</a></div>`:''}</div>${e.manual?`<button type="button" class="bad" data-rm="${esc(e.id)}">Delete</button>`:`<button type="button" data-hide="${esc(e.id)}">${e.hidden?'Show in game':'Hide'}</button>`}</div>`).join(''):'<p class="hint">No upcoming shows found.</p>'}</div>
+  <div class="card"><h2>Add a show by hand</h2><p class="hint">Only if something is missing on the website.</p><div class="fields"><label>Title<input id="sh-t" maxlength="90"></label><label>Date<input id="sh-d" type="date"></label><label>Start time<input id="sh-h" type="time" value="19:30"></label><label>Square image link (https://…)<input id="sh-i"></label><label>Ticket link (https://…)<input id="sh-l"></label></div><div class="row"><button type="button" class="primary" id="sh-add">Add show</button></div></div>`;
+ $('#sh-refresh').onclick=()=>showsView(true);
+ const saveHidden=async h=>{try{await Api.call('adminEvents',{hidden:h});toast('Saved');showsView()}catch(e){toast(e.message,1)}};
+ document.querySelectorAll('[data-hide]').forEach(b=>b.onclick=()=>{const id=b.dataset.hide;saveHidden(hid.includes(id)?hid.filter(x=>x!==id):hid.concat([id]))});
+ const strip=e=>({id:e.id,title:e.title,image:e.image,link:e.link,dates:e.dates});
+ document.querySelectorAll('[data-rm]').forEach(b=>b.onclick=async()=>{if(!confirm('Delete this show?'))return;try{await Api.call('adminEvents',{extra:man.filter(e=>e.id!==b.dataset.rm).map(strip)});showsView()}catch(e){toast(e.message,1)}});
+ $('#sh-add').onclick=async()=>{const t=$('#sh-t').value.trim(),d=$('#sh-d').value,h=$('#sh-h').value||'19:30';if(!t||!d){toast('Title and date, please.',1);return}
+  const [Y,M,D]=d.split('-').map(Number),[hh,mm]=h.split(':').map(Number),g=Date.UTC(Y,M-1,D,hh,mm),f=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Berlin',hourCycle:'h23',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}),p=Object.fromEntries(f.formatToParts(new Date(g)).map(x=>[x.type,x.value])),at=g-(Date.UTC(+p.year,+p.month-1,+p.day,+p.hour,+p.minute)-g);
+  try{await Api.call('adminEvents',{extra:man.map(strip).concat([{id:'man'+Date.now().toString(36),title:t,image:$('#sh-i').value.trim(),link:$('#sh-l').value.trim(),dates:[at]}])});toast('Show added');showsView()}catch(e){toast(e.message,1)}};
+}
 async function pointsView(){
  let pts=[];try{pts=(await Api.call('adminPickupPoints')).points||[]}catch(e){toast(e.message,1)}
  if(!pts.find(p=>p.id==='hq'))pts.unshift({id:'hq',name:'Zirkus Mond HQ',address:'Rudolfstraße 14c, 10245 Berlin',note:'',color:'#FF4FA3',lat:52.50336,lng:13.4557,active:true});

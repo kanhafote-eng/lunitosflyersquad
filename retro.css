@@ -519,3 +519,21 @@ html[data-theme] .lunar-sheet .button.primary,html[data-theme] .more-grid .butto
 .mq30-card h2{margin:0 0 6px}.mq30-card label{display:block;margin:10px 0 0;font-weight:700;font-size:14px}
 .mq30-card input{display:block;width:100%;box-sizing:border-box;margin-top:4px;font-size:16px;padding:11px 12px;border-radius:12px;border:1px solid rgba(255,255,255,.35);background:rgba(10,14,60,.6);color:#fff}
 .mq30-err{min-height:1.2em;color:#ffd666;font-weight:700;margin:8px 0 0}.mq30-warn{padding:8px 10px;border-radius:12px;background:rgba(255,214,102,.14);border:1px solid rgba(255,214,102,.5)}
+/* build 32 · Zirkus Mond shows */
+.mq31-shows{margin:0 0 16px}.mq31-track{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;padding:4px 2px 6px;scrollbar-width:none}
+.mq31-track::-webkit-scrollbar{display:none}
+.mq31-slide{flex:0 0 78%;max-width:300px;scroll-snap-align:start;display:flex;flex-direction:column;gap:8px;padding:8px;border-radius:16px;background:rgba(34,47,128,.45);border:1px solid rgba(255,214,102,.45);box-shadow:0 0 12px rgba(255,214,102,.18)}
+.mq31-img{aspect-ratio:1/1;border-radius:12px;overflow:hidden;background:rgba(10,14,60,.6);display:grid;place-items:center;font-size:48px}
+.mq31-img img{width:100%;height:100%;object-fit:cover;display:block}
+.mq31-info{display:flex;flex-direction:column;gap:2px;min-height:2.8em}.mq31-info b{font-size:15px;line-height:1.2}.mq31-info small{opacity:.8}
+.mq31-buy{align-self:flex-start;font-size:22px;padding:6px 16px;text-decoration:none}
+.mq31-dots{display:flex;justify-content:center;gap:6px;margin-top:4px}.mq31-dots i{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.35)}.mq31-dots i.on{background:#ffd666;box-shadow:0 0 6px #ffd666}
+.leaflet-marker-icon.mq31-soon,.leaflet-marker-icon.mq31-live{overflow:visible}
+.leaflet-marker-icon.mq31-soon>span:first-child,.leaflet-marker-icon.mq31-live>span:first-child,.leaflet-marker-icon.mq31-soon>svg,.leaflet-marker-icon.mq31-live>svg{animation:mq31beat 1.1s ease-in-out infinite;transform-origin:50% 60%}
+.leaflet-marker-icon.mq31-live{filter:drop-shadow(0 0 10px #ff3b5c)}.leaflet-marker-icon.mq31-soon{filter:drop-shadow(0 0 10px #ffd666)}
+@keyframes mq31beat{0%,100%{transform:scale(1)}15%{transform:scale(1.25)}30%{transform:scale(1)}45%{transform:scale(1.18)}60%{transform:scale(1)}}
+.mq31-badge{position:absolute;left:50%;top:-14px;transform:translateX(-50%);white-space:nowrap;font:800 10px/1 system-ui,sans-serif;letter-spacing:.06em;padding:3px 6px;border-radius:8px;color:#1b1446;background:#ffd666;box-shadow:0 0 8px #ffd666;pointer-events:none}
+.mq31-live .mq31-badge{background:#ff3b5c;color:#fff;box-shadow:0 0 8px #ff3b5c}
+.mq31-pop{display:flex;flex-direction:column;gap:4px;min-width:180px}.mq31-tag{align-self:flex-start;font-weight:800;font-size:11px;padding:2px 7px;border-radius:8px;background:#ffd666;color:#1b1446}.mq31-tag.live{background:#ff3b5c;color:#fff}
+.mq31-pop .mq31-buy{font-size:14px;margin-top:4px}.mq31-hr{border:0;border-top:1px solid rgba(255,255,255,.2);margin:8px 0}
+@media (prefers-reduced-motion:reduce){.leaflet-marker-icon.mq31-soon>span:first-child,.leaflet-marker-icon.mq31-live>span:first-child{animation:none}}
