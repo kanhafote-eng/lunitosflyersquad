@@ -38,9 +38,11 @@ const QrPanel={
   .top{display:flex;align-items:center;gap:6mm}.top img{width:30mm;height:30mm}.top h1{margin:0;font-size:13mm;line-height:1;letter-spacing:.02em}.top small{display:block;font-size:5mm;letter-spacing:.3em;color:#c57d00;margin-top:2mm}
   .qr{margin:9mm 0 3mm;width:95mm;height:95mm;padding:4mm;border:2.2mm solid #F6AE1E;border-radius:6mm}.qr svg{width:100%;height:100%;display:block}
   .code{font-size:4.2mm;letter-spacing:.25em;color:#555}
-  .steps{list-style:none;margin:9mm 0 0;padding:0;width:100%;display:grid;gap:4.5mm}.steps li{display:flex;align-items:center;gap:5mm;font-size:7mm;font-weight:800}.steps span.n{flex:0 0 13mm;height:13mm;border-radius:50%;background:#F6AE1E;color:#fff;display:grid;place-items:center;font-size:7mm}.steps small{display:block;font-size:4.2mm;font-weight:500;color:#444;margin-top:1mm}
-  .lun{position:absolute;right:10mm;bottom:22mm;width:44mm}.coins img{position:absolute;width:13mm}.c1{left:14mm;bottom:30mm}.c2{left:30mm;bottom:20mm;width:10mm!important}.c3{right:52mm;bottom:58mm;width:9mm!important}
-  .foot{position:absolute;bottom:9mm;left:0;right:0;text-align:center;font-size:4.2mm;color:#555}
+  .steps{list-style:none;margin:7mm 0 0;padding:0;width:100%;display:grid;gap:4.5mm}.steps li{display:flex;align-items:center;gap:5mm;font-size:7mm;font-weight:800}.steps span.n{flex:0 0 13mm;height:13mm;border-radius:50%;background:#F6AE1E;color:#fff;display:grid;place-items:center;font-size:7mm}.steps small{display:block;font-size:4.2mm;font-weight:500;color:#444;margin-top:1mm}
+  .lun{position:absolute;right:12mm;bottom:44mm;width:40mm}.coins img{position:absolute;width:13mm}.c1{left:16mm;bottom:52mm}.c2{left:32mm;bottom:45mm;width:10mm!important}.c3{right:54mm;bottom:78mm;width:9mm!important}
+  .foot{position:absolute;bottom:9mm;left:16mm;right:16mm;display:flex;align-items:center;gap:5mm;padding-top:4mm;border-top:.5mm dashed #ccc}
+  .foot .mini{flex:0 0 28mm;width:28mm;height:28mm}.foot .mini svg{width:100%;height:100%;display:block}
+  .foot b{display:block;font-size:5.4mm}.foot .url{display:block;font-size:6.4mm;font-weight:800;color:#c57d00;margin:.6mm 0}.foot small{display:block;font-size:3.6mm;color:#555}
   @media screen{body{background:#ddd}.p{background:#fff;margin:10px auto;box-shadow:0 2px 12px #0003}}</style></head><body><div class="p">
   <div class="top"><img src="${A('assets/zm-logo.png')}" alt="Zirkus Mond"><div><h1>Lunito<br>pickup point</h1><small>ZIRKUS MOND · MONDQUEST</small></div></div>
   <div class="qr">${QrPanel.svg(QrPanel.url(q.token),8)}</div><div class="code">CODE ${q.token}</div>
@@ -48,6 +50,6 @@ const QrPanel={
   <li><span class="n">2</span><div>Pick up your material<small>Flyers, posters and stickers: take what you will really hand out</small></div></li>
   <li><span class="n">3</span><div>Distribute &amp; earn Mondinos<small>Log every drop in the game and climb the ranking</small></div></li></ol>
   <img class="lun" src="${A('assets/poster-lunito.svg')}" alt=""><div class="coins"><img class="c1" src="${A('assets/mondino.svg')}" alt=""><img class="c2" src="${A('assets/mondino.svg')}" alt=""><img class="c3" src="${A('assets/mondino.svg')}" alt=""></div>
-  <div class="foot">Not playing yet? Open <b>${site}</b> and become a Lunito!</div></div>
+  <div class="foot"><div class="mini">${QrPanel.svg(new URL('./',location.href).href,4)}</div><div><b>New here? Play MondQuest</b><span class="url">${site}</span><small>Scan this small code to create your Lunito, then scan the big code to pick up material.</small></div></div></div>
   <script>window.onload=()=>setTimeout(()=>window.print(),400)<\/script></body></html>`);w.document.close()}
 };

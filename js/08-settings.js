@@ -134,7 +134,10 @@
     d.innerHTML=`<div class="eyebrow">YOUR PLAYER QR</div><div class="qr-box" role="img" aria-label="QR code for player ${esc(code)}">${code?mqQrSvg('MQ:'+code):''}</div><p class="player-code">PLAYER CODE<br><strong>${esc(code||'MQ-PENDING')}</strong></p><p class="small">Show this QR to the staff when you collect a prize.</p>`;
     return d};
   const baseCourier=courier;
-  courier=function(){baseCourier();const v=document.querySelector('.view');if(v&&state.user?.code)v.insertBefore(mqQrCard(),v.firstChild)};
+  courier=function(){baseCourier();const v=document.querySelector('.view');if(!v||!state.user?.code)return;const q=mqQrCard();
+    /* the Lunito comes first, the prize QR right after it */
+    const l=v.querySelector('svg.creature');let box=l;while(box&&box.parentNode!==v)box=box.parentNode;
+    if(box)box.insertAdjacentElement('afterend',q);else v.appendChild(q)};
 
   /* ---------- players online screen ---------- */
   let lastFetch=0;
