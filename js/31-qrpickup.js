@@ -44,7 +44,10 @@ document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest
 document.addEventListener('submit',e=>{if(e.target.matches&&e.target.matches('[data-mq32-form]')){e.preventDefault();submit(e.target)}},true);
 /* button on the pickup page */
 const _p=pickup;pickup=function(){const r=_p.apply(this,arguments);
-  try{const card=document.querySelector('.view .card');if(card&&!card.querySelector('[data-mq32-scan]')){const h=card.querySelector('h1,h2');const html='<div class="mq32-cta"><button type="button" class="button mq32-scan" data-mq32-scan>📷 Scan pickup QR</button><p class="small">At a Zirkus Mond pickup point? Scan the poster and take your material yourself.</p></div>';if(h)h.insertAdjacentHTML('afterend',html);else card.insertAdjacentHTML('afterbegin',html)}}catch(e){}
+  try{const card=document.querySelector('.view .card');
+    /* the old request form (staff approval) is gone: pickups are self-service with the printed QR */
+    const f=document.getElementById('pickup-form');if(f){const sec=f.closest('section')||f;[f,...(f.parentNode?f.parentNode.querySelectorAll('.batch-notice,.mq-qr-card,.qr-card'):[])].forEach(x=>{if(x)x.hidden=true});}
+    if(card&&!card.querySelector('[data-mq32-scan]')){const h=card.querySelector('h1,h2');const html='<div class="mq32-cta"><button type="button" class="button mq32-scan" data-mq32-scan>📷 Scan pickup QR</button><div class="batch-notice mq32-how"><b>No staff approval needed.</b> At Zirkus Mond or any pickup point, scan the pickup poster and take what you will really hand out, up to 3 times a day. The material goes straight into your Cargo. Mondinos come when you distribute it.</div></div>';if(h)h.insertAdjacentHTML('afterend',html);else card.insertAdjacentHTML('afterbegin',html)}}catch(e){}
   return r};
 /* opened from the phone camera (link on the poster) */
 function fromUrl(){try{if(window.__mqQrDbg)console.log("fromUrl",location.href);const u=new URL(location.href),t=tokenOf(u.searchParams.get('qr')?'?qr='+u.searchParams.get('qr'):'');

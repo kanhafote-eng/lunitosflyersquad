@@ -58,6 +58,7 @@
       ${sw('vibe','Vibration','A tiny buzz with each celebration')}
       <h2>Map</h2>
       ${sw('detail','Shops & landmarks','Cafés, shops, public buildings, parks and house numbers when you zoom in (applies next time the map opens)')}
+      <div class="mq27-map" data-mq27-map></div>
       ${sw('places','Distribution places','Show place pins on the map')}
       ${sw('sightings','Sticker sightings','Show reported stickers on the map')}
       ${mqAgeU16()?'':`<h2>Location</h2>
@@ -130,7 +131,7 @@
   window.mqQrCard=function(){
     const code=String(state.user?.code||'');
     const d=document.createElement('section');d.className='card qr-card';
-    d.innerHTML=`<div class="eyebrow">YOUR PLAYER QR</div><div class="qr-box" role="img" aria-label="QR code for player ${esc(code)}">${code?mqQrSvg('MQ:'+code):''}</div><p class="player-code">PLAYER CODE<br><strong>${esc(code||'MQ-PENDING')}</strong></p><p class="small">Show this QR to the staff: they scan it to approve your pickups and hand over prizes.</p>`;
+    d.innerHTML=`<div class="eyebrow">YOUR PLAYER QR</div><div class="qr-box" role="img" aria-label="QR code for player ${esc(code)}">${code?mqQrSvg('MQ:'+code):''}</div><p class="player-code">PLAYER CODE<br><strong>${esc(code||'MQ-PENDING')}</strong></p><p class="small">Show this QR to the staff when you collect a prize.</p>`;
     return d};
   const baseCourier=courier;
   courier=function(){baseCourier();const v=document.querySelector('.view');if(v&&state.user?.code)v.insertBefore(mqQrCard(),v.firstChild)};
