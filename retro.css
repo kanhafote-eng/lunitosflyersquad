@@ -537,3 +537,9 @@ html[data-theme] .lunar-sheet .button.primary,html[data-theme] .more-grid .butto
 .mq31-pop{display:flex;flex-direction:column;gap:4px;min-width:180px}.mq31-tag{align-self:flex-start;font-weight:800;font-size:11px;padding:2px 7px;border-radius:8px;background:#ffd666;color:#1b1446}.mq31-tag.live{background:#ff3b5c;color:#fff}
 .mq31-pop .mq31-buy{font-size:14px;margin-top:4px}.mq31-hr{border:0;border-top:1px solid rgba(255,255,255,.2);margin:8px 0}
 @media (prefers-reduced-motion:reduce){.leaflet-marker-icon.mq31-soon>span:first-child,.leaflet-marker-icon.mq31-live>span:first-child{animation:none}}
+/* build 33 · pickup QR */
+.mq32-cta{margin:10px 0 14px}.mq32-scan{width:100%;font-size:17px;padding:14px}
+.mq32-row{display:grid;grid-template-columns:28px 1fr 40px 64px 40px;align-items:center;gap:6px;margin:10px 0}
+.mq32-row small{grid-column:2/-1;opacity:.75;margin-top:-4px}.mq32-ic svg{width:26px;height:26px}
+.mq32-row input{width:100%;font-size:18px;text-align:center;padding:8px 4px;border-radius:10px;border:1px solid rgba(255,255,255,.35);background:rgba(10,14,60,.6);color:#fff;-moz-appearance:textfield}
+.mq32-row input::-webkit-outer-spin-button,.mq32-row input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}

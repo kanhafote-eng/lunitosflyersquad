@@ -21,9 +21,10 @@ const QrScan={
         const w=Math.min(640,video.videoWidth),h=Math.round(video.videoHeight*w/video.videoWidth);cv.width=w;cv.height=h;
         cx.drawImage(video,0,0,w,h);
         const r=window.jsQR&&jsQR(cx.getImageData(0,0,w,h).data,w,h,{inversionAttempts:'dontInvert'});
-        if(r&&r.data){const code=QrScan.parse(r.data);if(code){stop();onCode(code);return}msg.textContent='That QR is not a MondQuest player code.';msg.className='hint warn'}
+        if(r&&r.data){const code=(opts.parse||QrScan.parse)(r.data);if(code){stop();onCode(code);return}msg.textContent=opts.bad||'That QR is not a MondQuest player code.';msg.className='hint warn'}
       }
       requestAnimationFrame(tick)};
     tick();
   }
 };
+window.QrScan=QrScan;

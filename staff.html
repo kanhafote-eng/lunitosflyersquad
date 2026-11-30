@@ -1,11 +1,11 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>MondQuest · Staff</title><link rel="stylesheet" href="panel.css"></head><body><div class="wrap" id="app"></div>
-<script src="config.js"></script><script src="js/api.js"></script><script src="js/shell.js"></script><script src="vendor/qr/jsQR.js"></script><script src="js/qrscan.js"></script><script>
+<script src="config.js"></script><script src="js/api.js"></script><script src="js/shell.js"></script><script src="vendor/qr/jsQR.js"></script><script src="js/qrscan.js"></script><script src="js/qrpanel.js"></script><script>
 const app=$('#app');let cur=null;
 function login(msg){document.body.innerHTML='<div class="wrap" id="app"></div>';const app=$('#app');app.innerHTML=`<div class="card login"><h1>Staff</h1><p class="sub">MondQuest · Zirkus Mond</p><form id="f"><input id="pin" type="password" inputmode="numeric" placeholder="Staff PIN" autocomplete="off" style="width:100%"><br><br><button style="width:100%">Enter</button></form><p class="hint">${esc(msg||'')}</p></div>`;
  $('#f').onsubmit=async e=>{e.preventDefault();Api.setPin($('#pin').value);try{await Api.call('staffRedemptions');main()}catch(x){Api.clear();login(x.message)}}}
 let N={pk:0,pr:0};
-const NAV=[{id:'find',label:'Find player',icon:'search'},{id:'pickups',label:'Pickups',icon:'box'},{id:'prizes',label:'Prizes',icon:'gift'}];
-const SUBS={find:'Look up a player, restock material.',pickups:'Check what the player takes, then accept.',prizes:'Hand over prizes players asked for.'};
+const NAV=[{id:'find',label:'Find player',icon:'search'},{id:'pickups',label:'Pickups',icon:'box'},{id:'prizes',label:'Prizes',icon:'gift'},{id:'qr',label:'Pickup QR',icon:'box'}];
+const SUBS={find:'Look up a player, restock material.',pickups:'Check what the player takes, then accept.',prizes:'Hand over prizes players asked for.',qr:'Printable QR codes players scan themselves to pick up material.'};
 async function counts(){try{const a=await Api.call('staffPickups');N.pk=a.rows.length;Shell.badge('pickups',N.pk)}catch(e){}try{const r=await Api.call('staffRedemptions');N.pr=r.rows.length;Shell.badge('prizes',N.pr)}catch(e){}}
 function main(){
  Shell.mount({title:'Staff',items:NAV,onSignOut:()=>{Api.clear();login()},onReload:()=>{Shell.go(Shell.current());counts()},
@@ -13,6 +13,7 @@ function main(){
    if(id==='find'){$('#body').innerHTML=`<div class="card"><form class="row" id="lf"><input id="code" placeholder="Player code, e.g. MQ-ABC123" autocapitalize="characters" autocomplete="off"><button>Look up</button><button type="button" class="alt" id="scan">Scan QR</button></form></div><div class="card" id="pl" style="display:none"></div>`;
     $('#scan').onclick=()=>QrScan.open(c=>{$('#code').value=c;lookup(c)});$('#lf').onsubmit=async e=>{e.preventDefault();lookup($('#code').value.trim().toUpperCase())};if(cur){$('#code').value=cur;lookup(cur)}}
    else if(id==='pickups'){$('#body').innerHTML=`<div class="card"><p class="hint">Material and points reach the player once you accept.</p><div id="pks"></div></div>`;loadPickups()}
+   else if(id==='qr'){QrPanel.view($('#body'))}
    else{$('#body').innerHTML=`<div class="card"><div id="pend"></div></div>`;loadPending()}}});
  Shell.start()}
 const pkRow=x=>`<div class="pk" data-pk="${esc(x.ReqId)}"><b style="flex:1 1 100%">${esc(x.PlayerName)} <span class="hint">${esc(x.PlayerCode)} · ${esc(String(x.RequestedAt).slice(0,16).replace('T',' '))}</span></b><label>Flyers <input type="number" min="0" value="${esc(x.Flyers)}" data-q="f"></label><label>Posters <input type="number" min="0" value="${esc(x.Posters)}" data-q="p"></label><label>Stickers <input type="number" min="0" value="${esc(x.Stickers)}" data-q="s"></label><button class="good" data-pa>Accept</button><button class="bad" data-pr>Decline</button></div>`;
