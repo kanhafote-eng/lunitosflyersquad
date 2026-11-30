@@ -1,8 +1,9 @@
 'use strict';
 /* Pickup QR codes for admin.html and staff.html: create, pause, expire, delete, print an A4 poster. */
 const QrPanel={
+ GAME:'https://mondquest.zirkusmond.de/',
  async lib(){if(window.qrcode)return;await new Promise((ok,no)=>{const s=document.createElement('script');s.src='vendor/qr/qrcode.js';s.onload=ok;s.onerror=()=>no(new Error('QR library missing'));document.head.appendChild(s)})},
- url(t){return new URL('./?qr='+encodeURIComponent(t),location.href).href},
+ url(t){return QrPanel.GAME+'?qr='+encodeURIComponent(t)},
  svg(text,cell){const q=qrcode(0,'M');q.addData(text);q.make();return q.createSvgTag({cellSize:cell||6,margin:2,scalable:true})},
  async points(){try{const c=await (await fetch((window.MQ_CONFIG||{}).sheetUrl+'?action=config')).json();return [{id:'hq',name:'Zirkus Mond HQ'}].concat((c.pickuppoints||[]).filter(p=>!p.main&&p.id!=='hq').map(p=>({id:p.id,name:p.name})))}catch(e){return [{id:'hq',name:'Zirkus Mond HQ'}]}},
  async view(body){
@@ -50,6 +51,6 @@ const QrPanel={
   <li><span class="n">2</span><div>Pick up your material<small>Flyers, posters and stickers: take what you will really hand out</small></div></li>
   <li><span class="n">3</span><div>Distribute &amp; earn Mondinos<small>Log every drop in the game and climb the ranking</small></div></li></ol>
   <img class="lun" src="${A('assets/poster-lunito.svg')}" alt=""><div class="coins"><img class="c1" src="${A('assets/mondino.svg')}" alt=""><img class="c2" src="${A('assets/mondino.svg')}" alt=""><img class="c3" src="${A('assets/mondino.svg')}" alt=""></div>
-  <div class="foot"><div class="mini">${QrPanel.svg(new URL('./',location.href).href,4)}</div><div><b>New here? Play MondQuest</b><span class="url">${site}</span><small>Scan this small code to create your Lunito, then scan the big code to pick up material.</small></div></div></div>
+  <div class="foot"><div class="mini">${QrPanel.svg(QrPanel.GAME,4)}</div><div><b>New here? Play MondQuest</b><span class="url">${QrPanel.GAME}</span><small>Scan this small code to create your Lunito, then scan the big code to pick up material.</small></div></div></div>
   <script>window.onload=()=>setTimeout(()=>window.print(),400)<\/script></body></html>`);w.document.close()}
 };
