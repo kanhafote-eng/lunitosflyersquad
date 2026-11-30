@@ -90,7 +90,7 @@ function doPost(e){
 }
 
 var ACTION_ROLE = { sync:'player', pull:'player',
-  staffLookup:'staff', staffGrant:'staff', staffRedemptions:'staff', staffHandle:'staff',
+  staffLookup:'staff', staffQr:'staff', qrClaim:'player', staffGrant:'staff', staffRedemptions:'staff', staffHandle:'staff',
   adminGet:'admin', adminSave:'admin', adminPlayers:'admin', adminSetTrust:'admin', adminReviewPlace:'admin', adminGrant:'admin', adminLog:'admin', adminStats:'admin', adminPlayerSave:'admin', adminPlayerDelete:'admin', adminPhotoDelete:'admin',
   presenceSync:'player', placeEdit:'player', playerRestore:'player', staffPickups:'staff', staffPickupHandle:'staff', adminImportPlaces:'admin',
   photoUpload:'player', staffSetAge:'staff', adminPhotos:'admin', adminPhotoPick:'admin',
@@ -213,6 +213,10 @@ function stateSync_(code, snap, touch){
   return publicState_(S);
 }
 // Staff/admin material and points go straight into the player's real state.
+var QR_DAY_ = 3;
+function qrList_(){ var r = findRow_('Config','Key','pickup.qr'); try{ var v = JSON.parse(r && r.Value || '[]'); return Array.isArray(v)?v:[]; }catch(e){ return []; } }
+function qrSave_(list){ var v = JSON.stringify(list), r = findRow_('Config','Key','pickup.qr'); if(r) setCells_('Config', r._row, {Value:v}); else appendObj_('Config',{Key:'pickup.qr',Value:v,'What it does':'Printable pickup QR codes. Edit in Staff/Admin > Pickup QR, not here.'}); }
+function qrToken_(){ var a='ABCDEFGHJKLMNPQRSTUVWXYZ23456789', t=''; for(var i=0;i<10;i++) t+=a.charAt(Math.floor(Math.random()*a.length)); return t; }
 function grantNow_(code, g){
   var row = findRow_('Players','Code',code); if(!row) return;
   var S = stateOf_(row); grantApply_(S, g); saveState_(row, S);
@@ -581,6 +585,40 @@ var HANDLERS = {
     if(!r || String(r.Name||'').trim().toLowerCase()!==name){ cache.put(k, String(fails+1), 900); return {ok:false, error:'We could not find a player with that code and nickname.'}; }
     var ex = {}; try{ ex = JSON.parse(r.Extras||'{}')||{}; }catch(e){}
     return {ok:true, player:{code:String(r.Code), name:String(r.Name), age:String(r.Age||''), look:ex.look||{}, acc:ex.acc||{o:[],e:[]}, gad:ex.gad||{o:[],e:[]}, at:Number(ex.at)||0, cd:ex.cd||[]}, state:stateSync_(String(r.Code), null, false)};
+  },
+  staffQr: function(req, role){
+    // printable pickup QR codes: players scan them in the game and take material themselves (honesty system)
+    var list = qrList_(), now = Date.now();
+    if(req.save){
+      var q = req.save, id = clean_(q.id,30), cur = id ? list.filter(function(x){ return x.id===id; })[0] : null;
+      var n = function(v,mx){ return Math.max(0, Math.min(mx, Math.floor(Number(v)||0))); };
+      var o = {id: cur?cur.id:('qr'+now.toString(36)), token: cur?cur.token:qrToken_(), name: clean_(q.name,60)||'Pickup', point: clean_(q.point,40)||'hq',
+        flyers:n(q.flyers,50), posters:n(q.posters,10), stickers:n(q.stickers,15), expires: Number(q.expires)>0 ? Number(q.expires) : 0,
+        active: q.active!==false, by: cur?cur.by:role, at: cur?cur.at:now};
+      if(!o.flyers && !o.posters && !o.stickers) throw new Error('Choose at least one material.');
+      list = list.filter(function(x){ return x.id!==o.id; }); list.unshift(o);
+    }
+    if(req.remove){ var rid = clean_(req.remove,30); list = list.filter(function(x){ return x.id!==rid; }); }
+    if(req.save || req.remove) qrSave_(list.slice(0,40));
+    return {ok:true, codes:list, limit:QR_DAY_};
+  },
+  qrClaim: function(req){
+    var p = req.player||{}; if(!validCode_(p.code)) throw new Error('bad player code');
+    var tok = String(req.token||'').trim(), q = qrList_().filter(function(x){ return x.token===tok; })[0];
+    if(!q || !q.active) return {ok:false, error:'This pickup code is not active any more. Ask the Zirkus Mond team.'};
+    if(q.expires && Date.now() > q.expires) return {ok:false, error:'This pickup code has expired. Ask the Zirkus Mond team for a new one.'};
+    var row = findRow_('Players','Code',p.code); if(!row) return {ok:false, error:'Open the game once while online, then scan again.'};
+    var day = new Date().toLocaleDateString('en-CA',{timeZone:'Europe/Berlin'}), ck = 'qrday:'+p.code+':'+day, cache = CacheService.getScriptCache(), used = Number(cache.get(ck)||0);
+    if(req.check) return {ok:true, code:{name:q.name, point:q.point, flyers:q.flyers, posters:q.posters, stickers:q.stickers, expires:q.expires}, left:Math.max(0,QR_DAY_-used)};
+    if(used >= QR_DAY_) return {ok:false, error:'You already picked up material 3 times today. Come back tomorrow!'};
+    var c = function(v,mx){ return Math.max(0, Math.min(mx, Math.floor(Number(v)||0))); };
+    var f = c(req.flyers,q.flyers), po = c(req.posters,q.posters), st = c(req.stickers,q.stickers);
+    if(!f && !po && !st) return {ok:false, error:'Choose how much you took.'};
+    cache.put(ck, String(used+1), 172800);
+    grantNow_(p.code, {Flyers:f, Posters:po, Stickers:st, Points:0});
+    var id = 'Q'+Date.now().toString(36)+Math.floor(Math.random()*1000);
+    appendObj_('Grants',{GrantId:id,PlayerCode:p.code,Type:'material',Flyers:f,Posters:po,Stickers:st,Points:0,Note:clean_('QR: '+q.name,100),By:'qr',CreatedAt:now_(),Applied:true});
+    return {ok:true, got:{flyers:f, posters:po, stickers:st}, left:QR_DAY_-used-1, state:stateSync_(p.code, null, false)};
   },
   placeEdit: function(req){
     // the player who added a place may fix its details; everybody gets the change on their next refresh
