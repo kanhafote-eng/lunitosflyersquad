@@ -90,7 +90,7 @@ function doPost(e){
 }
 
 var ACTION_ROLE = { sync:'player', pull:'player',
-  staffLookup:'staff', staffQr:'staff', qrClaim:'player', staffGrant:'staff', staffRedemptions:'staff', staffHandle:'staff',
+  staffLookup:'staff', staffQr:'staff', qrClaim:'player', arcadeStart:'player', arcadeEnd:'player', staffGrant:'staff', staffRedemptions:'staff', staffHandle:'staff',
   adminGet:'admin', adminSave:'admin', adminPlayers:'admin', adminSetTrust:'admin', adminReviewPlace:'admin', adminGrant:'admin', adminLog:'admin', adminStats:'admin', adminPlayerSave:'admin', adminPlayerDelete:'admin', adminPhotoDelete:'admin',
   presenceSync:'player', placeEdit:'player', playerRestore:'player', staffPickups:'staff', staffPickupHandle:'staff', adminImportPlaces:'admin',
   photoUpload:'player', staffSetAge:'staff', adminPhotos:'admin', adminPhotoPick:'admin',
@@ -214,6 +214,9 @@ function stateSync_(code, snap, touch){
 }
 // Staff/admin material and points go straight into the player's real state.
 var QR_DAY_ = 3;
+var ARCADE_MAX_ = 3, ARCADE_DAY_ = 15;
+// steps: score needed for 1, 2, 3 Mondinos · perSec/slack: highest believable score for the time played
+var ARCADE_ = { juggling:{steps:[10,25,45], perSec:4, slack:6}, tightrope:{steps:[15,30,50], perSec:3, slack:6}, trapeze:{steps:[3,7,12], perSec:1, slack:3}, constellations:{steps:[3,6,9], perSec:0.6, slack:2} };
 function qrList_(){ var r = findRow_('Config','Key','pickup.qr'); try{ var v = JSON.parse(r && r.Value || '[]'); return Array.isArray(v)?v:[]; }catch(e){ return []; } }
 function qrSave_(list){ var v = JSON.stringify(list), r = findRow_('Config','Key','pickup.qr'); if(r) setCells_('Config', r._row, {Value:v}); else appendObj_('Config',{Key:'pickup.qr',Value:v,'What it does':'Printable pickup QR codes. Edit in Staff/Admin > Pickup QR, not here.'}); }
 function qrToken_(){ var a='ABCDEFGHJKLMNPQRSTUVWXYZ23456789', t=''; for(var i=0;i<10;i++) t+=a.charAt(Math.floor(Math.random()*a.length)); return t; }
@@ -619,6 +622,31 @@ var HANDLERS = {
     var id = 'Q'+Date.now().toString(36)+Math.floor(Math.random()*1000);
     appendObj_('Grants',{GrantId:id,PlayerCode:p.code,Type:'material',Flyers:f,Posters:po,Stickers:st,Points:0,Note:clean_('QR: '+q.name,100),By:'qr',CreatedAt:now_(),Applied:true});
     return {ok:true, got:{flyers:f, posters:po, stickers:st}, left:QR_DAY_-used-1, state:stateSync_(p.code, null, false)};
+  },
+  arcadeStart: function(req){
+    // portal mini-games: a play token, so a result can only be sent for a game that really ran
+    var p = req.player||{}; if(!validCode_(p.code)) throw new Error('bad player code');
+    var g = String(req.game||''); if(!ARCADE_[g]) throw new Error('unknown game');
+    var t = qrToken_()+qrToken_(), c = CacheService.getScriptCache();
+    c.put('arct:'+t, JSON.stringify({code:p.code, game:g, at:Date.now(), near:!!req.near}), 1800);
+    var day = new Date().toLocaleDateString('en-CA',{timeZone:'Europe/Berlin'});
+    return {ok:true, token:t, today:Number(c.get('arcd:'+p.code+':'+day)||0), cap:ARCADE_DAY_, best:Number(c.get('arcb:'+p.code+':'+g)||0)};
+  },
+  arcadeEnd: function(req){
+    var p = req.player||{}; if(!validCode_(p.code)) throw new Error('bad player code');
+    var c = CacheService.getScriptCache(), k = 'arct:'+String(req.token||''), raw = c.get(k);
+    if(!raw) return {ok:false, error:'This game round has expired. Play again!'};
+    var T = JSON.parse(raw); if(T.code!==p.code) return {ok:false, error:'Wrong player'};
+    c.remove(k);
+    var G = ARCADE_[T.game], secs = (Date.now()-T.at)/1000, score = Math.max(0, Math.floor(Number(req.score)||0));
+    score = Math.min(score, Math.floor(G.perSec*Math.max(0,secs)+G.slack));            // no more than humanly possible in that time
+    var pts = 0; G.steps.forEach(function(s){ if(score>=s) pts++; });
+    if(T.near) pts *= 2; pts = Math.min(ARCADE_MAX_, pts);
+    var day = new Date().toLocaleDateString('en-CA',{timeZone:'Europe/Berlin'}), dk = 'arcd:'+p.code+':'+day, today = Number(c.get(dk)||0);
+    var give = Math.max(0, Math.min(pts, ARCADE_DAY_-today));
+    if(give){ c.put(dk, String(today+give), 172800); grantNow_(p.code, {Points:give}); }
+    var bk = 'arcb:'+p.code+':'+T.game, best = Number(c.get(bk)||0), rec = score>best; if(rec) c.put(bk, String(score), 31536000);
+    return {ok:true, score:score, earned:give, wouldEarn:pts, today:today+give, cap:ARCADE_DAY_, best:Math.max(best,score), record:rec, state:stateSync_(p.code, null, false)};
   },
   placeEdit: function(req){
     // the player who added a place may fix its details; everybody gets the change on their next refresh
