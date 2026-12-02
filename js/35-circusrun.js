@@ -6,7 +6,7 @@ const SCENES=[];
 const MQRun=window.MQRun={scenes:SCENES,scene(def){if(!SCENES.some(s=>s.id===def.id))SCENES.push(def);SCENES.sort((a,b)=>(a.order||0)-(b.order||0))},villains:{},items:{}};
 /* friendly Lunitos waiting in cages: every stage can hide a few */
 const FRIENDS=[{skin:'#FFB3E6',hair:'#35E6FF',suit:'#9A6BFF'},{skin:'#B8F2C2',hair:'#FFD666',suit:'#FF6B9A'},{skin:'#FFD9B8',hair:'#7A4A2A',suit:'#35C7FF'},{skin:'#E8D2FF',hair:'#FF8A3D',suit:'#2EC4B6'}];
-function svgImg(look){const img=new Image();try{let s=courierSvg(look);if(!/xmlns=/.test(s))s=s.replace('<svg','<svg xmlns="http://www.w3.org/2000/svg"');img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(s)}catch(e){}return img}
+function svgImg(look){const img=new Image();try{img.src=window.mqLunitoSrc?mqLunitoSrc(look):''}catch(e){}return img}
 let friendImgs=null;
 (window.mqArcadeGames||(window.mqArcadeGames={})).run={name:'Cosmic Circus Run',color:'#FF8FD1',blurb:'Run through the space circus, swing, bounce and free the Lunitos.',
 how:'Tap to jump, hold to jump higher. On a trapeze, tap to let go.',

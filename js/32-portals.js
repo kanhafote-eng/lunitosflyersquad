@@ -80,6 +80,12 @@ document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest
   const id=t.dataset.mq33Play||t.dataset.mq33Again,p=portals().find(x=>x.id===id);if(p)play(p)},true);
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&stage)closeStage()});
 /* ---------- your own Lunito as a picture for the canvas ---------- */
-function lunitoImg(){const img=new Image();try{const u=state.user||{};const svg=courierSvg(u).replace('<svg','<svg xmlns="http://www.w3.org/2000/svg"').replace(/xmlns="http:\/\/www.w3.org\/2000\/svg"\s+xmlns="http:\/\/www.w3.org\/2000\/svg"/,'xmlns="http://www.w3.org/2000/svg"');img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)}catch(e){}return img}
+/* Strict SVG for <img>: Safari and Firefox refuse an SVG with a doubled xmlns, and need a size to draw it on a canvas */
+function lunitoSrc(look){let s=courierSvg(look||{});if(!/xmlns="http:\/\/www\.w3\.org\/2000\/svg"/.test(s))s=s.replace('<svg','<svg xmlns="http://www.w3.org/2000/svg"');
+  if(!/<svg[^>]*\swidth=/.test(s)){const vb=/viewBox="[\d.\s-]*?([\d.]+)\s+([\d.]+)"/.exec(s);s=s.replace('<svg','<svg width="'+(vb?vb[1]:160)+'" height="'+(vb?vb[2]:182)+'"')}
+  try{if(new DOMParser().parseFromString(s,'image/svg+xml').querySelector('parsererror'))console.warn('[MondQuest] Lunito picture is not valid SVG')}catch(e){}
+  return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(s)}
+window.mqLunitoSrc=lunitoSrc;
+function lunitoImg(look){const img=new Image();try{img.src=lunitoSrc(look||state.user)}catch(e){}return img}
 window.mqArcade={play:id=>{const p=portals().find(x=>x.id===id);if(p)play(p)},close:closeStage,stage:()=>stage};
 })();
