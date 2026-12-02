@@ -105,7 +105,7 @@ start(api){
       else if(e.t==='trapeze'&&!P.swing&&!P.on&&!(P.cool>0)){const L=e.len||3,bx=ex+Math.sin(e.ang)*L,by=e.y-Math.cos(e.ang)*L;
         if(Math.hypot(P.x-bx,P.y+PH*.9-by)<1){P.swing={e,L,a:Math.max(-1.3,Math.min(1.3,Math.atan2(P.x-ex,e.y-(P.y+PH*.9)))),w:Math.max(-4,Math.min(4,P.vx/L||1.2*P.face))};P.vy=0;if(!e.caught){e.caught=1;pts(2,bx,by,'#FF8FD1')}api.tone(660,.08,.04)}}
       if(e.vill&&e.alive)MQRun.villains[e.t].tick(e,dt,api_v);
-      if(e.t==='proj'){e.vy-=(e.g==null?G*.55:e.g)*dt;e.x+=e.vx*dt;e.y+=e.vy*dt;if(e.roll){const f=floorAt(e.x);if(f!==null&&e.y<f+e.r){e.y=f+e.r;e.vy=0}}e.rot=(e.rot||0)+dt*6;e.life=(e.life||0)+dt;if(e.y<-4||e.life>6)e.dead=true;
+      if(e.t==='proj'){e.vy-=(e.g==null?G*.55:e.g)*dt;e.x+=e.vx*dt;e.y+=e.vy*dt;if(e.roll){const f=floorAt(e.x);if(f!==null&&e.y<f+e.r){e.y=f+e.r;e.vy=0}}if(e.g!==0)e.rot=(e.rot||0)+dt*6;e.life=(e.life||0)+dt;if(e.y<-4||e.life>6)e.dead=true;
         if(Math.abs(P.x-e.x)<.45+e.r&&Math.abs(P.y+PH/2-e.y)<.5+e.r){hit();e.dead=true}}}
     world=world.filter(e=>!e.dead);
     for(const e of world){if(!e.vill||!e.alive)continue;const V=MQRun.villains[e.t],hw=(V.w||.9)/2,top=(e.y||0)+(V.h||1.8);
