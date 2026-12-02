@@ -565,3 +565,10 @@ body.mq33-open{overflow:hidden}
 .mq33-pause[hidden]{display:none}
 .mq33-levels{display:flex;gap:6px;justify-content:center;margin:10px 0}.mq33-lv{flex:1;max-width:110px;padding:9px 6px;border-radius:12px;font:inherit;font-weight:800;color:#fff;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.3)}
 .mq33-lv.on{background:var(--c,#7CF7FF);color:#14103a;border-color:transparent;box-shadow:0 0 12px rgba(124,247,255,.6)}
+/* build 42 · Circus Run controls */
+.mq35-pad{position:absolute;left:0;right:0;bottom:calc(10px + env(safe-area-inset-bottom,0px));display:flex;gap:10px;padding:0 14px;pointer-events:none;z-index:2}
+.mq35-pad span{flex:1}
+.mq35-b{pointer-events:auto;width:68px;height:68px;border-radius:50%;font-size:28px;font-weight:900;color:#fff;background:rgba(255,255,255,.14);border:2px solid rgba(255,255,255,.45);box-shadow:0 0 12px rgba(124,247,255,.25);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.mq35-b.on{background:rgba(124,247,255,.45);transform:scale(.94)}
+.mq35-j{width:84px;height:84px;font-size:34px;border-color:#FF8FD1;box-shadow:0 0 14px rgba(255,143,209,.45)}
+.mq33-stage{position:fixed}

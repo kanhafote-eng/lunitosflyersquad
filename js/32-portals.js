@@ -7,7 +7,8 @@ const muted=()=>{try{return localStorage.getItem('mq-arcade-mute')==='1'}catch(e
 const reduce=()=>{try{return matchMedia('(prefers-reduced-motion: reduce)').matches}catch(e){return false}};
 let AC=null;function tone(f,d,v){if(muted())return;try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain();o.type='triangle';o.frequency.value=f;g.gain.value=v||.05;o.connect(g);g.connect(AC.destination);const t=AC.currentTime;g.gain.exponentialRampToValueAtTime(.0001,t+(d||.12));o.start(t);o.stop(t+(d||.12)+.02)}catch(e){}}
 window.mqArcadeTone=tone;
-const lvl=(g,G)=>{let v='';try{v=localStorage.getItem('mq-arcade-lv-'+g)||''}catch(e){}return (G.levels||[]).some(l=>l.id===v)?v:(G.levels&&G.levels[1]?G.levels[1].id:'')};
+const LV=G=>{const l=typeof G.levels==='function'?G.levels():G.levels;return l&&l.length?l:null};
+const lvl=(g,G)=>{const L=LV(G)||[];let v='';if(!G.levelsNoSave)try{v=localStorage.getItem('mq-arcade-lv-'+g)||''}catch(e){}return L.some(l=>l.id===v)?v:(G.levelDefault&&L.some(l=>l.id===G.levelDefault)?G.levelDefault:((L[1]||L[0]||{}).id||''))};
 const bestKey=g=>'mq-arcade-best-'+g+'-'+((state.user&&state.user.code)||'');
 const localBest=g=>{try{return +localStorage.getItem(bestKey(g))||0}catch(e){return 0}};
 const setBest=(g,v)=>{try{if(v>localBest(g))localStorage.setItem(bestKey(g),String(v))}catch(e){}};
@@ -44,7 +45,7 @@ function showCard(e,label){if(!e)return '';const d=e.dates&&e.dates[0];const whe
 const shows=()=>{try{return window.mqShows?mqShows.upcoming():[]}catch(e){return[]}};
 async function play(p){const G=GAMES[p.game];if(!G)return;try{leafletInstance&&leafletInstance.closePopup()}catch(e){}
   const el=shell();const S=shows();
-  el.innerHTML=`<div class="mq33-intro"><h2 style="--c:${G.color}">${E(G.name)}</h2><p>${E(G.how)}</p>${G.levels?`<div class="mq33-levels" role="radiogroup" aria-label="Difficulty">${G.levels.map(l=>`<button type="button" class="mq33-lv${l.id===lvl(p.game,G)?' on':''}" role="radio" aria-checked="${l.id===lvl(p.game,G)}" data-mq33-lv="${l.id}">${E(l.label)}</button>`).join('')}</div>`:''}${showCard(S[0],'NEXT AT ZIRKUS MOND')}<div class="actions"><button type="button" class="button" data-mq33-go>Start <span data-mq33-count>3</span></button><button type="button" class="button quiet" data-mq33-close>Back to map</button></div><p class="small" data-mq33-note></p></div>`;
+  el.innerHTML=`<div class="mq33-intro"><h2 style="--c:${G.color}">${E(G.name)}</h2><p>${E(G.how)}</p>${LV(G)?`<div class="mq33-levels" role="radiogroup" aria-label="${G.levelsLabel||'Difficulty'}">${LV(G).map(l=>`<button type="button" class="mq33-lv${l.id===lvl(p.game,G)?' on':''}" role="radio" aria-checked="${l.id===lvl(p.game,G)}" data-mq33-lv="${l.id}">${E(l.label)}</button>`).join('')}</div>`:''}${showCard(S[0],'NEXT AT ZIRKUS MOND')}<div class="actions"><button type="button" class="button" data-mq33-go>Start <span data-mq33-count>3</span></button><button type="button" class="button quiet" data-mq33-close>Back to map</button></div><p class="small" data-mq33-note></p></div>`;
   let near=false;if(!p.fixed){const h=await here();if(h)near=distM(h[0],h[1],p.lat,p.lng)<=NEAR_M}
   let tok=null;try{const r=await mqPost({action:'arcadeStart',game:p.game,near,player:{code:state.user.code,name:state.user.name}});if(r&&r.ok){tok=r;setBest(p.game,r.best)}}catch(e){}
   if(!stage||stage.el!==el)return;
@@ -52,12 +53,12 @@ async function play(p){const G=GAMES[p.game];if(!G)return;try{leafletInstance&&l
   let n=3;const cnt=el.querySelector('[data-mq33-count]');const go=()=>{clearInterval(iv);if(stage&&stage.el===el)run(p,G,tok,near)};
   const iv=setInterval(()=>{n--;if(cnt)cnt.textContent=n>0?n:'';if(n<=0)go()},1000);
   el.querySelector('[data-mq33-go]').onclick=go;stage.stop=()=>clearInterval(iv);
-  el.querySelectorAll('[data-mq33-lv]').forEach(b=>b.onclick=()=>{clearInterval(iv);if(cnt)cnt.textContent='';try{localStorage.setItem('mq-arcade-lv-'+p.game,b.dataset.mq33Lv)}catch(e){}
+  el.querySelectorAll('[data-mq33-lv]').forEach(b=>b.onclick=()=>{clearInterval(iv);if(cnt)cnt.textContent='';if(!G.levelsNoSave)try{localStorage.setItem('mq-arcade-lv-'+p.game,b.dataset.mq33Lv)}catch(e){}stage.lv=b.dataset.mq33Lv;
     el.querySelectorAll('[data-mq33-lv]').forEach(x=>{const on=x===b;x.classList.toggle('on',on);x.setAttribute('aria-checked',on)})})}
 function run(p,G,tok,near){const el=stage.el;
   el.innerHTML=`<div class="mq33-hud"><span data-mq33-score>0</span><span data-mq33-extra></span><button type="button" class="mq33-hbtn" data-mq33-mute aria-label="Sound on or off">${muted()?'🔇':'🔊'}</button><button type="button" class="mq33-hbtn" data-mq33-quit aria-label="Stop the game">✕</button></div><canvas class="mq33-canvas"></canvas><div class="mq33-pause" hidden>Paused · tap to continue</div>`;
   const cv=el.querySelector('canvas'),hud={score:el.querySelector('[data-mq33-score]'),extra:el.querySelector('[data-mq33-extra]')};
-  const lv=lvl(p.game,G),api={canvas:cv,ctx:cv.getContext('2d'),reduce:reduce(),tone,lunito:lunitoImg(),user:state.user,level:(G.levels||[]).find(l=>l.id===lv)||null,hud:(s,x)=>{hud.score.textContent=s;if(x!=null)hud.extra.textContent=x},end:sc=>finish(p,G,tok,near,sc)};
+  const lv=stage.lv||lvl(p.game,G),api={canvas:cv,ctx:cv.getContext('2d'),reduce:reduce(),tone,lunito:lunitoImg(),user:state.user,level:(LV(G)||[]).find(l=>l.id===lv)||null,hud:(s,x)=>{hud.score.textContent=s;if(x!=null)hud.extra.textContent=x},end:sc=>finish(p,G,tok,near,sc)};
   const game=G.start(api);stage.game=game;
   const pz=el.querySelector('.mq33-pause');
   const vis=()=>{if(document.hidden){game.pause();pz.hidden=false}};document.addEventListener('visibilitychange',vis);

@@ -1,13 +1,16 @@
 # Cosmic Circus Run · how to add a new stage
 
-The run is an auto-runner: the Lunito runs by itself, the player taps to jump (hold = higher) and taps to let go of a trapeze.
+The player moves the Lunito with ◀ ▶, jumps with ⤒ (hold = higher) and lets go of a trapeze with ⤒. Arrow keys / space work on a keyboard.
 Stages are plain data, so the game can grow with the community.
 
 ## Files
 - `js/35-circusrun.js` – the engine (physics, drawing, scoring). Normally you don't touch it.
 - `js/run/cast.js` – villains (Ringmaster, Strongman, Tamer) and the things they throw.
-- `js/run/<stage>.js` – one file per stage. `js/run/bigtop.js` is the first one.
+- `js/run/<stage>.js` – one file per stage: `js/run/bigtop.js` (1) and `js/run/junkyard.js` (2, with its own villains: Space agent, Alien).
 - Add the new file to `index.html` after `js/run/cast.js` (and bump `?v=`).
+
+## Stages, lanterns and saving
+The stages are played in `order`. Each stage is built from its chunks with a fixed random seed, so it is the same course every time. Every 3rd chunk gets a save lantern (✦): touching it saves the stage and the lantern on the phone, and next time the player can *Continue* from there or *Start over*. Reaching the flag opens the next stage (also saved). After the last stage the tour starts again with a new course.
 
 ## A stage
 ```js
