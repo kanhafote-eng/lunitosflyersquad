@@ -216,7 +216,7 @@ function stateSync_(code, snap, touch){
 var QR_DAY_ = 3;
 var ARCADE_MAX_ = 3, ARCADE_DAY_ = 15;
 // steps: score needed for 1, 2, 3 Mondinos · perSec/slack: highest believable score for the time played
-var ARCADE_ = { juggling:{steps:[10,25,45], perSec:4, slack:6}, tightrope:{steps:[15,30,50], perSec:3, slack:6}, trapeze:{steps:[3,7,12], perSec:1, slack:3}, constellations:{steps:[3,6,9], perSec:0.6, slack:2} };
+var ARCADE_ = { juggling:{steps:[10,25,45], perSec:4, slack:6}, tightrope:{steps:[15,30,50], perSec:3, slack:6}, trapeze:{steps:[3,7,12], perSec:1, slack:3}, run:{steps:[20,45,80], perSec:3, slack:12}, constellations:{steps:[3,6,9], perSec:0.6, slack:2} };
 function qrList_(){ var r = findRow_('Config','Key','pickup.qr'); try{ var v = JSON.parse(r && r.Value || '[]'); return Array.isArray(v)?v:[]; }catch(e){ return []; } }
 function qrSave_(list){ var v = JSON.stringify(list), r = findRow_('Config','Key','pickup.qr'); if(r) setCells_('Config', r._row, {Value:v}); else appendObj_('Config',{Key:'pickup.qr',Value:v,'What it does':'Printable pickup QR codes. Edit in Staff/Admin > Pickup QR, not here.'}); }
 function qrToken_(){ var a='ABCDEFGHJKLMNPQRSTUVWXYZ23456789', t=''; for(var i=0;i<10;i++) t+=a.charAt(Math.floor(Math.random()*a.length)); return t; }
