@@ -36,7 +36,9 @@ if(_add)window.mqAddHq=function(map,markers){const r=_add.apply(this,arguments);
 /* ---------- the stage ---------- */
 let stage=null;
 function closeStage(){if(stage){try{stage.stop&&stage.stop()}catch(e){}stage.el.remove();stage=null}document.body.classList.remove('mq33-open')}
-function shell(){closeStage();const el=document.createElement('div');el.className='mq33-stage';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');document.body.appendChild(el);document.body.classList.add('mq33-open');stage={el};return el}
+function fit(){if(!stage)return;const v=window.visualViewport;stage.el.style.height=(v?v.height:innerHeight)+'px';stage.el.style.top=(v?v.offsetTop:0)+'px'}
+if(window.visualViewport)visualViewport.addEventListener('resize',fit);addEventListener('resize',fit);
+function shell(){closeStage();const el=document.createElement('div');el.className='mq33-stage';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');document.body.appendChild(el);document.body.classList.add('mq33-open');stage={el};fit();return el}
 function showCard(e,label){if(!e)return '';const d=e.dates&&e.dates[0];const when=d?new Date(d).toLocaleString('en-GB',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',timeZone:'Europe/Berlin'}):'';
   return `<div class="mq33-show"><div class="eyebrow">${E(label)}</div><div class="mq33-show-row">${e.image?`<img src="${E(e.image)}" alt="">`:''}<div><b>${E(e.title)}</b><small>${E(when)}</small>${e.link?`<a class="button small" href="${E(e.link)}" target="_blank" rel="noopener">🎟️ Tickets</a>`:''}</div></div></div>`}
 const shows=()=>{try{return window.mqShows?mqShows.upcoming():[]}catch(e){return[]}};
