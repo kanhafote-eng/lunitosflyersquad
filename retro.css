@@ -563,3 +563,5 @@ body.mq33-open{overflow:hidden}
 .mq33-pause{position:absolute;inset:0;display:grid;place-items:center;font-size:22px;font-weight:800;background:rgba(6,8,34,.7)}
 .mq33-big{font-size:64px;font-weight:900;line-height:1;margin:6px 0}.mq33-earn{color:#ffd666;font-weight:700}
 .mq33-pause[hidden]{display:none}
+.mq33-levels{display:flex;gap:6px;justify-content:center;margin:10px 0}.mq33-lv{flex:1;max-width:110px;padding:9px 6px;border-radius:12px;font:inherit;font-weight:800;color:#fff;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.3)}
+.mq33-lv.on{background:var(--c,#7CF7FF);color:#14103a;border-color:transparent;box-shadow:0 0 12px rgba(124,247,255,.6)}
