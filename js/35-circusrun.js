@@ -45,7 +45,12 @@ start(api){
   function finish(){if(over)return;over=true;setTimeout(()=>api.end(score),700)}
   function pts(n,x,y,c){score+=n;hud();if(!api.reduce)for(let i=0;i<6;i++)parts.push({x,y,vx:(Math.random()-.5)*4,vy:Math.random()*4+2,l:.6,c:c||'#FFD666'})}
   function hud(){api.hud(score,'❤'.repeat(Math.max(0,lives))+'🖤'.repeat(3-Math.max(0,lives)))}
-  function respawn(){P.x=checkpoint;const f=floorAt(P.x,99);P.y=f===null?0:f;P.vy=0;P.on=true;P.swing=null;P.dead=0;cam=P.x*T-W*.22}
+  function respawn(){/* back on the last floor you stood on, at its start, so there is a run-up before the gap */
+    const g=P.lastG&&ground.includes(P.lastG)?P.lastG:null;
+    if(g){P.x=Math.min(g.x0+.6,g.x1-.4);P.y=g.y}else{P.x=checkpoint;const f=floorAt(P.x,99);P.y=f===null?0:f}
+    P.vy=0;P.vx=0;P.on=true;P.swing=null;P.dead=0;P.buf=0;P.hold=HOLD_MAX;P.coyote=0;P.cool=0;P.inv=Math.max(P.inv,1.6);
+    world=world.filter(e=>!(e.t==='proj'&&Math.abs(e.x-P.x)<8));cam=P.x*T-W*.22;flash=Math.max(flash,.25)}
+  function pitFall(){/* fall into the pit: a short tumble you can see, then try again */if(P.dead||over)return;P.dead=.75;P.vx=0;P.swing=null;lives--;flash=.45;shake=api.reduce?0:6;api.tone(130,.3,.06);hud();if(lives<=0)finish()}
   /* ---------- input ---------- */
   function press(e){if(e)e.preventDefault();if(paused||over)return;P.holding=true;P.buf=.14;
     if(P.swing){const s=P.swing,w=s.w;P.vx=Math.max(speed*.8,s.L*w*Math.cos(s.a)+speed*.4);P.vy=Math.max(6,s.L*w*Math.sin(s.a)+4);P.swing=null;P.on=false;P.cool=.35;api.tone(440,.08,.04)}}
@@ -54,7 +59,7 @@ start(api){
   const kd=e=>{if(e.code==='Space'||e.code==='ArrowUp'){if(!e.repeat)press(e)}},ku=e=>{if(e.code==='Space'||e.code==='ArrowUp')release()};addEventListener('keydown',kd);addEventListener('keyup',ku);
   /* ---------- the loop ---------- */
   function step(dt){t+=dt;P.inv=Math.max(0,P.inv-dt);P.buf=Math.max(0,P.buf-dt);P.coyote=Math.max(0,P.coyote-dt);P.tramp=Math.max(0,P.tramp-dt);P.cool=Math.max(0,(P.cool||0)-dt);
-    if(P.dead){P.dead-=dt;P.vy-=G*dt;P.y+=P.vy*dt;if(P.dead<=0){if(lives>0)respawn()}return}
+    if(P.dead){P.dead-=dt;P.vy-=G*dt;P.y+=P.vy*dt;P.spin=(P.spin||0)+dt*9;if(P.dead<=0){P.dead=0;P.spin=0;if(lives>0)respawn()}flash=Math.max(0,flash-dt);return}
     if(P.swing){const s=P.swing;const acc=-(G/s.L)*Math.sin(s.a);s.w+=acc*dt;
       const E=.5*s.w*s.w-(G/s.L)*Math.cos(s.a),Et=-(G/s.L)*Math.cos(1.15);if(E<Et)s.w*=1+dt*.9;                // the Lunito pumps the swing
       s.a+=s.w*dt;P.x=s.e.x+Math.sin(s.a)*s.L;P.y=s.e.y-Math.cos(s.a)*s.L-PH*.9;s.time+=dt}
@@ -65,9 +70,9 @@ start(api){
       const g=(P.holding&&P.vy>0&&P.hold<HOLD_MAX)?G*HOLD_G:G;if(P.holding&&P.vy>0)P.hold+=dt;
       P.vy-=g*dt;const ny=P.y+P.vy*dt;const f=floorAt(P.x,P.y);
       if(f!==null&&P.vy<=0&&P.y>=f-.05&&ny<=f){P.y=f;P.vy=0;if(!P.on){P.on=true;}}else{if(P.on&&(f===null||P.y>f+.05)){P.on=false;P.coyote=.1}P.y=ny}
-      if(P.on){const f2=floorAt(P.x,P.y);if(f2===null||f2<P.y-.05){P.on=false;P.coyote=.1}else checkpointMaybe()}
+      if(P.on){const f2=floorAt(P.x,P.y);if(f2===null||f2<P.y-.05){P.on=false;P.coyote=.1}else{checkpointMaybe();const gg=ground.find(q=>Math.abs(q.y-P.y)<.06&&P.x>=q.x0&&P.x<=q.x1);if(gg)P.lastG=gg}}
       for(const g2 of ground){if(g2.p||g2.y<=P.y+.45)continue;if(P.x+PW/2>g2.x0&&P.x-PW/2<g2.x0+.3){P.x=g2.x0-PW/2-.05;P.vx=0;hit();break}}
-      if(P.y<-3){P.dead=.01;hit();if(lives>0)respawn()}}
+      if(P.y<-1.2)pitFall()}
     dist=Math.max(dist,P.x);const dm=Math.floor(dist/10);if(dm>(P.dm||0)){P.dm=dm;score++;hud()}
     // things
     for(const e of world){const ex=e.x;if(ex<P.x-12||ex>P.x+30)continue;
@@ -113,7 +118,7 @@ start(api){
       else if(e.t==='proj'){ctx.save();ctx.translate(x,sy(e.y));ctx.rotate(e.rot||0);(MQRun.items[e.kind]||MQRun.items.ball)(ctx,T*e.r);ctx.restore()}
       else if(e.vill){const V=MQRun.villains[e.t];ctx.save();if(e.fall){e.fall=Math.max(0,e.fall-1/60);ctx.globalAlpha=e.fall;ctx.translate(0,(1-e.fall)*T*2)}if(e.alive||e.fall)V.draw(ctx,x,y,T,e,t);ctx.restore()}});
     // the player's Lunito
-    if(!(P.inv>0&&Math.floor(t*12)%2)&&!(P.dead>0)){const img=api.lunito,s=T*1.35,x=sx(P.x),y=sy(P.y);if(img&&img.complete&&img.naturalWidth){ctx.save();ctx.translate(x,y);const r=P.swing?-P.swing.a*.7:(!P.on?Math.max(-.3,Math.min(.3,-P.vy*.02)):Math.sin(t*16)*.05);ctx.rotate(r);ctx.drawImage(img,-s/2,-s*.98,s,s);ctx.restore()}}
+    if(!(P.inv>0&&!P.dead&&Math.floor(t*12)%2)){const img=api.lunito,s=T*1.35,x=sx(P.x),y=sy(P.y);if(img&&img.complete&&img.naturalWidth){ctx.save();ctx.translate(x,y);const r=P.dead?P.spin:P.swing?-P.swing.a*.7:(!P.on?Math.max(-.3,Math.min(.3,-P.vy*.02)):Math.sin(t*16)*.05);ctx.rotate(r);ctx.drawImage(img,-s/2,-s*.98,s,s);ctx.restore()}}
     parts.forEach(p=>{ctx.globalAlpha=Math.max(0,p.l/.6);ctx.fillStyle=p.c;ctx.fillRect(sx(p.x)-2,sy(p.y)-2,4,4)});ctx.globalAlpha=1;
     if(banner){ctx.save();ctx.font=`800 ${Math.round(T*.32)}px system-ui,sans-serif`;ctx.textAlign='center';ctx.fillStyle='#FFD666';ctx.shadowColor='#000';ctx.shadowBlur=6;ctx.fillText(banner.txt,W/2,H*.3);ctx.restore()}
     if(t<3&&!api.reduce){ctx.save();ctx.globalAlpha=Math.max(0,1-t/3);ctx.font=`700 ${Math.round(T*.3)}px system-ui,sans-serif`;ctx.textAlign='center';ctx.fillStyle='#fff';ctx.fillText('Tap to jump · hold to jump higher',W/2,H*.42);ctx.restore()}
