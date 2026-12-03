@@ -156,7 +156,7 @@ function mqResizeJpeg(file,max,q){return new Promise((res,rej)=>{const url=URL.c
     c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);const d=c.toDataURL('image/jpeg',q);res(d.slice(d.indexOf(',')+1))};
   img.onerror=()=>{URL.revokeObjectURL(url);rej(new Error('bad image'))};img.src=url})}
 window.mqResizeJpeg=mqResizeJpeg;
-const PQ='mq-photo-queue',pqGet=()=>{try{return JSON.parse(localStorage.getItem(PQ)||'[]')}catch(e){return[]}},pqSet=a=>{try{localStorage.setItem(PQ,JSON.stringify(a));return true}catch(e){return false}};
+let PQM=null;const PQ='mq-photo-queue',pqGet=()=>{if(PQM)return PQM.slice();try{return JSON.parse(localStorage.getItem(PQ)||'[]')}catch(e){return[]}},pqSet=a=>{try{localStorage.setItem(PQ,JSON.stringify(a));PQM=null;return true}catch(e){PQM=a.slice();return false}};
 window.mqUploadStickerPhoto=async function(rec,file){
   if(mqAgeU16()||!file)return;
   let image;try{image=await mqResizeJpeg(file,1080,.7)}catch(e){toast('Could not prepare the photo.');return}
@@ -170,7 +170,7 @@ async function flushPhotos(){
       try{const res=await post({action:'photoUpload',id:it.id,player:{code:state.user.code,name:state.user.name},consent:true,image:it.image,country:it.country,city:it.city});
         if(res&&res.ok){q=q.filter(x=>x.id!==it.id);pqSet(q);toast('Your sticker photo reached the circus. Thank you!')}
         else if(res&&/not available|consent|too large|JPEG|Enough photos|Unknown player/i.test(res.error||'')){q=q.filter(x=>x.id!==it.id);pqSet(q)}
-        else break}catch(e){break}}
+        else{if(!flushPhotos.told){flushPhotos.told=1;toast('Your sticker photo is waiting to upload. We will keep trying.')}break}}catch(e){break}}
   }finally{flushing=false}}
 setInterval(()=>{if(!document.hidden)flushPhotos()},60000);setTimeout(flushPhotos,4000);
 

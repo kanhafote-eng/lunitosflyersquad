@@ -61,3 +61,25 @@ document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest
   const st=mqMapStatus(),txt='MondQuest map · '+(st.neon?'neon':st.raster?'standard':'loading')+' · level '+st.level+' · lite '+st.lite+'\n'+st.log.join('\n')+'\n'+st.ua;
   (navigator.clipboard&&navigator.clipboard.writeText?navigator.clipboard.writeText(txt):Promise.reject()).then(()=>{t.textContent='Copied ✓'},()=>{try{prompt('Copy these details',txt)}catch(x){}})},true);
 })();
+/* Sticker sighting: never fail silently. The form checks itself (no hidden browser bubbles), fills what it can from the map pin, and shows progress. */
+(function(){
+const toTitle=s=>String(s).replace(/\b\w/g,c=>c.toUpperCase());
+function guessCountry(lat,lng){try{let best='',bd=1e9;for(const [k,v] of Object.entries(COUNTRY_CENTROIDS)){const d=(v[0]-lat)**2+((v[1]-lng)*Math.cos(lat*Math.PI/180))**2;if(d<bd){bd=d;best=k}}return best?toTitle(best):''}catch(e){return''}}
+function prepare(f){const lat=+f.elements.lat.value,lng=+f.elements.lng.value,has=f.elements.lat.value!==''&&isFinite(lat)&&isFinite(lng);
+  if(has&&!f.elements.country.value.trim())f.elements.country.value=guessCountry(lat,lng);
+  if(has&&!f.elements.exactAddress.value.trim())f.elements.exactAddress.value=`Pinned on the map (${lat.toFixed(5)}, ${lng.toFixed(5)})`;
+  return has}
+function fail(f,msg,el){toast(msg);let n=f.querySelector('.mq36-err');if(!n){n=document.createElement('p');n.className='mq36-err';n.setAttribute('role','alert');const b=f.querySelector('[type=submit]');b.parentNode.insertBefore(n,b)}n.textContent=msg;
+  try{(el||n).scrollIntoView({behavior:'smooth',block:'center'});if(el&&el.focus)el.focus({preventScroll:true})}catch(e){}}
+const _ss=submitSpotted;
+submitSpotted=async function(f){const btn=f.querySelector('[type=submit]');if(btn&&btn.disabled)return;
+  const has=prepare(f),file=f.elements.photo&&f.elements.photo.files&&f.elements.photo.files[0];
+  if(!mqAgeU16()&&!file)return fail(f,'Add a photo of the sticker first (camera button).',f.querySelector('[data-photo-picker],.photo-pick'));
+  if(!has&&!f.elements.country.value.trim())return fail(f,'Set the location: tap “Use my location” or tap the map.',f.querySelector('.mq-addr-here')||f.querySelector('#leaflet-map'));
+  if(!f.elements.exactAddress.value.trim())return fail(f,'Type the address where you found it.',f.elements.exactAddress);
+  const e=f.querySelector('.mq36-err');if(e)e.remove();
+  const label=btn?btn.textContent:'';if(btn){btn.disabled=true;btn.textContent='Saving…'}
+  try{await _ss(f)}finally{if(btn&&btn.isConnected){btn.disabled=false;btn.textContent=label}}};
+/* the browser's own required-field check is replaced by the friendly one above */
+const _sc=spottedScreen;spottedScreen=function(){const r=_sc.apply(this,arguments);try{const f=document.getElementById('spotted-form');if(f)f.noValidate=true}catch(e){}return r};
+})();
