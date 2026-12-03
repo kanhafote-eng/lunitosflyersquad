@@ -111,9 +111,10 @@ function guideSteps(){
   const P=CONFIG.points,fl=Math.max(1,Math.round(1/(P.deliverPerItem||.2)));
   const rw=mqVisibleRewards().slice().sort((a,b)=>a.cost-b.cost).slice(0,4);
   return[
-   {ic:'tent',t:'Grab your gear',b:'Scan the pickup QR at the circus tent or another pickup point and take your flyers, posters and stickers.',chips:[chip('flyer','Flyers'),chip('poster','Posters'),chip('sticker','Stickers'),chip('moon','+'+P.pickup)]},
+   {ic:'tent',t:'Grab your gear',b:'Scan the pickup QR at the circus tent or another pickup point and take your flyers, posters and stickers.',chips:[chip('flyer','Flyers'),chip('poster','Posters'),chip('sticker','Stickers')]},
    {ic:'pin',t:'Drop them in town',b:'Leave them in cafés, shops and bars on the map. Found a new spot? Add it.',chips:[chip('flyer',fl+' = 1'),chip('poster','+'+fmt(P.posterPerItem)),chip('pin','New +'+P.discover),chip('scope','Far sticker +5 to +'+CONFIG.spotted.max)]},
    {ic:'moon',t:'Earn Mondinos',b:'Every drop pays in Mondinos. '+(mqAgeU16()?'Combos and regular days add bonuses.':'Photos, combos and regular days add bonuses.')+' Unused material expires after '+CONFIG.pickup.expiryDays+' days.',chips:[...(mqAgeU16()?[]:[chip('camera','Photo +'+P.deliveryPhoto)]),chip('star','Combos'),chip('bolt',CONFIG.regularity.days+' days / week'),chip('bell',CONFIG.pickup.expiryDays+' days')]},
+   {ic:'star',t:'Jump into the portals',b:'Glowing portals on the map open circus mini-games: Moon Juggling and Cosmic Circus Run. Play with your own Lunito and win Mondinos.',chips:[chip('star','Moon Juggling'),chip('trophy','Circus Run'),chip('moon','Up to +3 a game')]},
    {ic:'rocket',t:'Rank up',b:'Lifetime Mondinos raise your rank. Adventures multiply your points and drop minerals and chests.',chips:[chip('rank','Ranks'),chip('comet','x2 · x3'),chip('planet','Minerals'),chip('chest','Chests')]},
    {ic:'container',t:'Open Cargo',b:'Craft gadgets, dress your Lunito, or claim real prizes at the circus with your player code.',chips:rw.map(r=>chip(rewardIcon(r),r.cost)).concat([chip('user','Your code')])}
   ]}
