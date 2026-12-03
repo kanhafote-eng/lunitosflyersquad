@@ -16,7 +16,7 @@ MQRun.save={load:loadSave,write:writeSave,clear:()=>{try{localStorage.removeItem
 (window.mqArcadeGames||(window.mqArcadeGames={})).run={name:'Cosmic Circus Run',color:'#FF8FD1',blurb:'Run through the space circus, swing, bounce and free the Lunitos.',
 how:'◀ ▶ to move, ⤒ to jump (hold for higher). On a trapeze, ⤒ lets go. Touch a lantern to save.',
 levelsLabel:'Where to start',levelsNoSave:true,levelDefault:'continue',
-levels(){const sv=loadSave();if(!sv||(!sv.cp&&!sv.si))return null;const S=SCENES[sv.si%Math.max(1,SCENES.length)];return[{id:'continue',label:'Continue · '+(S?S.name:'')+(sv.cp?' ✦'+sv.cp:'')},{id:'new',label:'Start over'}]},
+levels(){const sv=loadSave();if(!sv||(!sv.cp&&!sv.si))return null;const S=(sv.sid&&SCENES.find(x=>x.id===sv.sid))||SCENES[sv.si%Math.max(1,SCENES.length)];return[{id:'continue',label:'Continue · '+(S?S.name:'')+(sv.cp?' ✦'+sv.cp:'')},{id:'new',label:'Start over'}]},
 start(api){
   const cv=api.canvas,ctx=api.ctx,DPR=Math.min(2,window.devicePixelRatio||1);let W=0,H=0,T=40,BASE=0;
   function size(){const r=cv.getBoundingClientRect();W=r.width;H=r.height;cv.width=W*DPR;cv.height=H*DPR;ctx.setTransform(DPR,0,0,DPR,0,0);T=Math.min(H/11,W/7.5);BASE=H*.8}size();
@@ -99,7 +99,7 @@ start(api){
     for(const e of world){const ex=e.x;if(Math.abs(ex-P.x)>20)continue;
       if(e.t==='coin'&&!e.got&&Math.abs(P.x-ex)<.6&&Math.abs(P.y+PH/2-e.y)<.75){e.got=true;pts(1,ex,e.y);api.tone(988,.06,.03)}
       else if(e.t==='friend'&&!e.got&&Math.abs(P.x-ex)<.8&&Math.abs(P.y+PH/2-(e.y||0)-.6)<1.1){e.got=t;pts(5,ex,(e.y||0)+1,'#7CF7FF');api.tone(784,.1,.04);setTimeout(()=>api.tone(1175,.12,.04),110);banner={txt:'Lunito freed! +5',t:1.4}}
-      else if(e.t==='lantern'&&!e.lit&&Math.abs(P.x-ex)<.8&&Math.abs(P.y-(e.y||0))<1.5){e.lit=true;cpGot=Math.max(cpGot,e.n);writeSave({si:sceneI,cp:cpGot,lap});api.tone(880,.1,.04);setTimeout(()=>api.tone(1320,.14,.04),120);banner={txt:'✦ Saved! You can continue from here',t:1.8}}
+      else if(e.t==='lantern'&&!e.lit&&Math.abs(P.x-ex)<.8&&Math.abs(P.y-(e.y||0))<1.5){e.lit=true;cpGot=Math.max(cpGot,e.n);writeSave({si:sceneI,sid:scene().id,cp:cpGot,lap});api.tone(880,.1,.04);setTimeout(()=>api.tone(1320,.14,.04),120);banner={txt:'✦ Saved! You can continue from here',t:1.8}}
       else if(e.t==='flag'&&!e.got&&P.x>ex){e.got=true;pts(10,ex,2,'#FF6B9A');banner={txt:scene().name+' cleared! +10',t:2};nextScene()}
       else if(e.t==='tramp'&&P.vy<0&&Math.abs(P.x-ex)<.9&&P.y<=(e.y||0)+.45&&P.y>(e.y||0)-.3){const big=P.buf>0||P.holding;P.vy=big?22:17.5;P.on=false;P.buf=0;P.hold=HOLD_MAX;e.boing=.3;api.tone(big?330:260,.12,.05)}
       else if(e.t==='trapeze'&&!P.swing&&!P.on&&!(P.cool>0)){const L=e.len||3,bx=ex+Math.sin(e.ang)*L,by=e.y-Math.cos(e.ang)*L;
@@ -115,7 +115,7 @@ start(api){
     if(banner){banner.t-=dt;if(banner.t<=0)banner=null}
     const lead=P.face*W*.12,target=P.x*T-W*.5+lead;cam+=(target-cam)*Math.min(1,dt*4);cam=Math.max(cam,-T*.5);
     flash=Math.max(0,flash-dt);shake=Math.max(0,shake-dt*30)}
-  function nextScene(){const ni=sceneI+1;if(ni%SCENES.length===0)lap++;writeSave({si:ni,cp:0,lap});setTimeout(()=>{if(!over){build(ni,0)}},1400)}
+  function nextScene(){const ni=sceneI+1;if(ni%SCENES.length===0)lap++;writeSave({si:ni,sid:SCENES[ni%SCENES.length].id,cp:0,lap});setTimeout(()=>{if(!over){build(ni,0)}},1400)}
   const api_v={get P(){return P},G,T:()=>T,shoot(o){world.push(Object.assign({t:'proj',r:.3},o))},floorAt,get t(){return t},dirTo:e=>P.x<e.x?-1:1};
   function frame(ts){raf=requestAnimationFrame(frame);if(paused)return;const dt=Math.min(.033,last?(ts-last)/1000:0);last=ts;if(over){draw();return}step(dt);draw()}
   function draw(){const S=scene(),th=S.theme||{};ctx.save();if(shake)ctx.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);
@@ -150,7 +150,7 @@ start(api){
     if(flash){ctx.fillStyle=`rgba(255,59,92,${flash*.55})`;ctx.fillRect(0,0,W,H)}ctx.restore()}
   hud();
   const lv=api.level&&api.level.id,sv=loadSave();
-  if(lv==='new'||!sv){MQRun.save.clear();lap=0;build(0,0)}else{lap=sv.lap||0;build(sv.si||0,sv.cp||0);if(sv.cp)banner={txt:'Back at lantern ✦'+sv.cp,t:1.8}}
+  if(lv==='new'||!sv){MQRun.save.clear();lap=0;build(0,0)}else{lap=sv.lap||0;let si=sv.si||0;if(sv.sid){const k=SCENES.findIndex(x=>x.id===sv.sid);if(k>=0)si=k}build(si,sv.cp||0);if(sv.cp)banner={txt:'Back at lantern ✦'+sv.cp,t:1.8}}
   raf=requestAnimationFrame(frame);
   return{pause(){paused=true},resume(){paused=false;last=0},stop(){finish()},
     destroy(){cancelAnimationFrame(raf);removeEventListener('resize',ro);removeEventListener('keydown',kd);removeEventListener('keyup',ku);pad.remove()},

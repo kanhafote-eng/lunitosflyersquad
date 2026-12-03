@@ -25,7 +25,7 @@ R.villains.alien={name:'Alien',w:1,h:1.1,
 const arc=(x0,x1,y0,top,n)=>Array.from({length:n},(_,i)=>{const k=i/(n-1);return{t:'coin',x:x0+(x1-x0)*k,y:y0+Math.sin(k*Math.PI)*(top-y0)}});
 const row=(x0,x1,y,n)=>Array.from({length:n},(_,i)=>({t:'coin',x:x0+(x1-x0)*i/Math.max(1,n-1),y}));
 const COLS=['#C0392B','#2E86AB','#E1A33B','#3D9970','#8E44AD','#D35400'];
-R.scene({id:'junkyard',order:2,name:'The Space Junkyard',
+R.scene({id:'junkyard',order:3,name:'The Space Junkyard',
   theme:{sky:['#0b1f2e','#3a1a4a'],
     backdrop(c,{W,H,T,cam,t,BASE}){c.save();c.globalAlpha=.9;c.fillStyle='#FFB347';c.beginPath();c.arc(W*.78-cam*.02%W,H*.2,T*1.2,0,7);c.fill();c.strokeStyle='rgba(255,214,102,.6)';c.lineWidth=3;c.beginPath();c.ellipse(W*.78-cam*.02%W,H*.2,T*2,T*.45,-.3,0,7);c.stroke();c.restore();
       const off=-(cam*.3)%(T*9);c.save();c.globalAlpha=.35;for(let k=-1;k<Math.ceil(W/(T*9))+1;k++){const x=off+k*T*9;
