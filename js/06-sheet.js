@@ -50,13 +50,18 @@ function snapshot(){const u=state.user;if(!u)return null;const inv=state.invento
 function mqExtras(){try{const u=state.user,look={};Object.keys(CONFIG.look.defaults||{}).forEach(k=>{look[k]=u[k]});const A=state.accessories||{},G=state.gadgets||{};return{look,acc:{o:A.owned||[],e:A.equipped||[]},gad:{o:G.owned||[],e:G.equipped||[]},min:state.minerals||{},ch:state.chests||0,at:u.createdAt||0,cd:state.combosDone||[]}}catch(e){return null}}
 window.mqRecover=async code=>{const r=await post({action:'recoverPlayer',code});if(!r||!r.ok)throw new Error((r&&r.error)||'Could not reach the circus. Check your connection and try again.');return r};
 let busy=false;
-async function sync(){
+async function sync(force){
   if(busy||!state.user||!navigator.onLine)return;busy=true;const sy=S();
   try{
     const entries=(state.history||[]).filter(h=>h.at>sy.lastAt&&!/^(grant)/.test(h.type)).slice(0,200);
     const reds=(state.redemptionRequests||[]).filter(r=>r.type==='reward'&&r.playerCode===state.user.code&&isPending(r)&&!sy.reqs.includes(r.id)).map(r=>({id:r.id,item:r.name,cost:r.cost,category:r.category}));
     const pls=(state.places||[]).filter(p=>!p.remote&&!/^seed-/.test(p.id)&&!p.retired&&!sy.places.includes(p.id)&&(p.discoverer===state.user.name||p.discoverer===state.user.code||!p.discoverer||p.mine)).slice(0,5);
     const pks=(state.pickupRequests||[]).filter(r=>r.awaiting&&r.status==='pending'&&r.playerCode===String(state.user.code)&&!sy.pk.includes(r.id)).slice(0,5);
+    /* nothing new to send: a light heartbeat every 2 minutes is enough (saves server calls) */
+    let snapSig='';try{snapSig=JSON.stringify(snapshot())}catch(e){}
+    if(!force&&!entries.length&&!reds.length&&!pls.length&&!pks.length&&snapSig===window.__mqLastSnap&&Date.now()-(window.__mqLastSync||0)<120000)return;
+    window.__mqLastSnap=snapSig;
+    window.__mqLastSync=Date.now();
     const res=await post({action:'sync',player:snapshot(),snap:window.mqEcon&&mqEcon.snap(),pickups:pks.map(r=>({id:r.id,flyers:r.quantities.flyers,posters:r.quantities.posters,stickers:r.quantities.stickers})),entries:entries.map(h=>({id:h.id,type:h.type,label:h.label,amount:h.amount,at:new Date(h.at).toISOString()})),redemptions:reds,places:pls.map(p=>({id:p.id,name:p.name,type:p.type,posterSize:p.posterSize,address:p.address,lat:p.lat,lng:p.lng,spot:p.spot,notes:p.notes}))});
     if(res&&res.ok){if(entries.length)sy.lastAt=Math.max(...entries.map(h=>h.at));reds.forEach(r=>sy.reqs.push(r.id));pks.forEach(r=>sy.pk.push(r.id));pls.forEach(p=>sy.places.push(p.id));
       if(res.dups){let any=false;Object.keys(res.dups).forEach(id=>{const l=state.places.find(x=>x.id===id);if(l&&!l.retired){l.retired=true;l.dupOf=res.dups[id];any=true}});if(any){try{toast('Someone already added that spot, so we merged it. ✨');refreshMarkers()}catch(e){}}}
@@ -141,7 +146,7 @@ stopLocationShare=function(){_stop();presence({stop:true})};
 setInterval(()=>{if(document.hidden||!state.user)return;
   const mine=livePresence().find(x=>!x.remote&&String(x.code)===String(state.user.code));
   if(mine&&navigator.geolocation)navigator.geolocation.getCurrentPosition(p=>{try{const e={...mine,lat:p.coords.latitude,lng:p.coords.longitude,updatedAt:Date.now()};localStorage.setItem(presenceKey(mine.code),JSON.stringify(e))}catch(x){}presence({lat:p.coords.latitude,lng:p.coords.longitude})},()=>presence(),{timeout:8000,maximumAge:60000});
-  else presence()},15000);
+  else presence()},20000);
 setTimeout(presence,2500);
 
 
@@ -190,5 +195,5 @@ setInterval(async()=>{if(document.hidden||!state.user)return;
   const sig=()=>JSON.stringify((state.places||[]).map(p=>[p.id,p.lat,p.lng,!!p.retired,p.name]));const before=sig();
   try{await loadConfig();await sync();await pull()}catch(e){}
   if(sig()!==before){try{refreshMarkers()}catch(e){}if(currentView==='places')refreshView()}},20000);
-window.mqSheet={sync,pull,loadConfig,presence};
+window.mqSheet={sync:()=>sync(true),pull,loadConfig,presence};
 })();
