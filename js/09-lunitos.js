@@ -87,7 +87,12 @@ window.mqIsBanned=function(){return window.__mqBanned===true};
 window.mqBanned=function(){
   window.__mqBanned=true;
   const a=document.getElementById('app');if(!a||a.querySelector('.mq9-removed'))return;
-  a.innerHTML=`<main class="onboarding mq9-removed"><section class="onboard-panel"><div class="onboard-emblem" aria-hidden="true">☾</div><h1>Your Lunito has landed</h1><p>This account has been removed from MondQuest. If you think this is a mistake, please talk to the Zirkus Mond team.</p>${mqSocialHtml()}</section></main>`};
+  a.innerHTML=`<main class="onboarding mq9-removed"><section class="onboard-panel"><div class="onboard-emblem" aria-hidden="true">☾</div><h1>Your Lunito has landed</h1><p>This Lunito has been removed from MondQuest. You can create a new Lunito, or continue with another one you already play with.</p><div class="actions mq9-removed-actions"><button type="button" class="button" data-mq-removed="new">Create a new Lunito</button><button type="button" class="button quiet" data-mq-removed="other">I already play</button></div><p class="small">If you think this is a mistake, please talk to the Zirkus Mond team.</p>${mqSocialHtml()}</section></main>`};
+/* removed Lunito: start fresh or continue with another one */
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-mq-removed]');if(!b)return;e.preventDefault();
+  try{window.mqEcon&&mqEcon.clear()}catch(x){}
+  if(b.dataset.mqRemoved==='new'){try{localStorage.removeItem(CONFIG.storageKey);localStorage.removeItem('mq-place-edits')}catch(x){}window.__mqBanned=false;location.replace(location.pathname);return}
+  const o=document.createElement('button');o.setAttribute('data-mq30-open','');o.hidden=true;document.body.appendChild(o);o.click();o.remove()},true);
 setInterval(()=>{if(window.__mqBanned)mqBanned()},1500);
 
 /* ---------- wardrobe ---------- */
@@ -189,7 +194,7 @@ setInterval(peek,25000);setTimeout(peek,4000);document.addEventListener('visibil
 window.chatScreen=function(){go('menu');setTimeout(()=>{paintChatBtn();openPanel()},350)};
 const _menu2=menu;menu=function(){const r=_menu2.apply(this,arguments);open=false;setTimeout(paintChatBtn,100);return r};
 setInterval(paintChatBtn,3000);setTimeout(paintChatBtn,2500);
-setInterval(()=>{if(!document.hidden&&window.mqSheet&&mqSheet.loadConfig)mqSheet.loadConfig().then(()=>{paintChatBtn();if(window.mqDrawBanner)mqDrawBanner()})},45000);
+setInterval(()=>{if(!document.hidden){paintChatBtn();if(window.mqDrawBanner)mqDrawBanner()}},45000);   /* the config itself is already refreshed every 20 s */
 document.addEventListener('submit',e=>{
   const f=e.target.closest('#mq9-form');if(!f)return;e.preventDefault();
   const i=f.elements.t,t=i.value.trim();if(!t)return;
@@ -201,7 +206,7 @@ const _shell=shell;
 shell=function(){const r=_shell.apply(this,arguments);
   try{if(SOCIAL_VIEWS.includes(currentView)){const cards=document.querySelectorAll('.view section.card, .view > section');const last=cards[cards.length-1]||document.querySelector('.view');
     if(last&&!last.querySelector('.mq9-social')){last.insertAdjacentHTML('beforeend',mqSocialHtml())}}
-    if(currentView==='settings'){const c=document.querySelector('.view section.card, .view > section');if(c&&!c.querySelector('.mq9-build'))c.insertAdjacentHTML('beforeend','<p class="small mq9-build">MondQuest build 42 · 25 Nov 2026'+(window.mqEcon&&mqEcon.queue?(mqEcon.queue().length?' · '+mqEcon.queue().length+' action(s) waiting to sync':' · all saved'):'')+'</p>')}}catch(e){}
+    if(currentView==='settings'){const c=document.querySelector('.view section.card, .view > section');if(c&&!c.querySelector('.mq9-build'))c.insertAdjacentHTML('beforeend','<p class="small mq9-build">MondQuest build 43 · 25 Nov 2026'+(window.mqEcon&&mqEcon.queue?(mqEcon.queue().length?' · '+mqEcon.queue().length+' action(s) waiting to sync':' · all saved'):'')+'</p>')}}catch(e){}
   return r};
 
 document.addEventListener('click',e=>{

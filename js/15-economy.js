@@ -66,7 +66,7 @@ async function flush(){
     window.mqEcon.last=res;
     if(!q.length){adopt(res.state);celeNow=null}else{busy=false;setTimeout(flush,50)}
   }catch(e){}finally{busy=false}}
-window.mqEcon={adopt,snap,flush,enq,queue:()=>q.slice(),last:null};
+window.mqEcon={adopt,snap,flush,enq,queue:()=>q.slice(),clear:()=>{q=[];try{localStorage.removeItem(QK)}catch(e){}},last:null};
 setInterval(()=>{if(!document.hidden)flush()},30000);setTimeout(flush,3000);
 window.addEventListener('online',()=>setTimeout(flush,500));
 

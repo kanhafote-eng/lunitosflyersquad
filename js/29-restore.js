@@ -22,6 +22,7 @@ async function submit(f){const err=f.querySelector('[data-mq30-err]'),btn=f.quer
   btn.disabled=false;btn.textContent='Continue my game';
   if(!r||!r.ok||!r.player){err.textContent=(r&&r.error)||'That did not work. Try again.';return}
   const P=r.player,D=CONFIG.look.defaults||{},look={};Object.keys(D).forEach(k=>{look[k]=(P.look&&P.look[k])||D[k]});
+  if(window.__mqBanned&&window.mqEcon)mqEcon.clear();
   if(window.mqEcon&&mqEcon.queue().length){try{await mqEcon.flush()}catch(e){}
     if(mqEcon.queue().length){err.textContent='Your last actions on this phone are still being sent. Get online, wait a moment and try again.';return}}
   state.user={id:P.code,name:P.name,age:(P.age==='u16'||P.age==='16+')?P.age:'',code:P.code,avatar:AVATARS[0],...look,createdAt:P.at||Date.now(),glowSeen:true};
@@ -31,7 +32,7 @@ async function submit(f){const err=f.querySelector('[data-mq30-err]'),btn=f.quer
   state.combosDone=P.cd||[];state.deliveries=(state.deliveries||[]).filter(d=>d.remoteW);state.spotted=(state.spotted||[]).filter(x=>x.remoteW);
   state.history=[];state.guideDone=true;state.players=state.players||{};
   try{state.players[P.code]=playerSnapshot()}catch(e){}
-  save();
+  window.__mqBanned=false;save();
   try{if(r.state&&window.mqEcon)mqEcon.adopt(r.state)}catch(e){}
   close();go('menu');
   setTimeout(()=>{try{toast(`🌙 Welcome back, ${P.name}! Your Mondinos and material are here.`)}catch(e){}},400);
