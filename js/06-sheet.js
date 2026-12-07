@@ -43,7 +43,13 @@ async function loadConfig(){try{const r=await (await fetch(C.sheetUrl+'?action=c
 function save0(){try{localStorage.setItem(CONFIG.storageKey,JSON.stringify(state))}catch(e){}}
 let rvT=0,lastTouch=0;
 ['touchstart','touchmove','pointerdown','wheel','scroll'].forEach(ev=>document.addEventListener(ev,()=>{lastTouch=Date.now()},{passive:true,capture:true}));
-function refreshView(){if(Date.now()-lastTouch<1500){clearTimeout(rvT);rvT=setTimeout(refreshView,1700);return}try{if(state.user&&!state.user.age&&window.mqAgeScreen){if(document.querySelector('.age-btns[data-legacy]'))return}if(currentView==='chat'||currentView==='wardrobe')return;if(typeof currentView==='string'&&!document.querySelector('input:focus,textarea:focus,select:focus'))go(currentView)}catch(e){}}
+function refreshView(){if(Date.now()-lastTouch<1500){clearTimeout(rvT);rvT=setTimeout(refreshView,1700);return}try{if(state.user&&!state.user.age&&window.mqAgeScreen){if(document.querySelector('.age-btns[data-legacy]'))return}if(currentView==='chat'||currentView==='wardrobe')return;if(window.mqFormBusy&&mqFormBusy()){clearTimeout(rvT);rvT=setTimeout(refreshView,5000);return}if(typeof currentView==='string'&&!document.querySelector('input:focus,textarea:focus,select:focus'))go(currentView)}catch(e){}}
+/* a form the player has started (typed, tapped, picked a photo, asked for the location) is never redrawn under their fingers.
+   Coming back from the camera app makes the page visible again and runs a sync; before, that redraw wiped the photo and the location. */
+document.addEventListener('input',e=>{const f=e.target&&e.target.closest&&e.target.closest('form');if(f)f.dataset.mqTouched='1'},true);
+document.addEventListener('change',e=>{const f=e.target&&e.target.closest&&e.target.closest('form');if(f)f.dataset.mqTouched='1'},true);
+document.addEventListener('click',e=>{const f=e.target&&e.target.closest&&e.target.closest('form');if(f&&e.target.closest('button,input,label,select,textarea'))f.dataset.mqTouched='1'},true);
+window.mqFormBusy=function(){try{return [...document.querySelectorAll('#app form')].some(f=>f.dataset.mqTouched==='1'||[...f.querySelectorAll('input[type=file]')].some(i=>i.files&&i.files.length))}catch(e){return false}};
 
 function snapshot(){const u=state.user;if(!u)return null;const inv=state.inventory||{};
   return{code:u.code,name:u.name,wallet:state.wallet,earned:state.earned,flyers:inv.flyers||0,posters:inv.posters||0,stickers:inv.stickers||0,age:u.age||'',extras:mqExtras()}}
