@@ -210,3 +210,5 @@ html,html[data-theme=night],html[data-theme=day],body,html[data-theme=night] bod
 .custom-pin.place.inactive span{filter:none;opacity:1;background:#5AB0FF;border-color:#fff;box-shadow:0 0 0 3px #5AB0FF66,0 4px 0 #0B1B6B}
 .custom-pin.place.active span{background:#FFD21F;border-color:#fff;box-shadow:0 0 0 4px #FFD21F88,0 4px 0 #0B1B6B,0 0 18px #FFD21F}
 .custom-pin.hq span{background:#FF5FB0!important;color:#fff;border-color:#fff}
+/* build 46: the chosen photo is shown big enough to check, with a clear "added" label */
+.photo-choice .photo-preview{display:block!important;margin:8px 0 0!important}.photo-choice .photo-preview img{width:140px!important;height:140px!important;border-radius:12px!important}.photo-choice .photo-preview .mq46-ok{display:block;margin-top:4px;color:#FFD666;font-weight:800;font-size:13px}

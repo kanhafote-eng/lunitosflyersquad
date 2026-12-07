@@ -83,3 +83,16 @@ submitSpotted=async function(f){const btn=f.querySelector('[type=submit]');if(bt
 /* the browser's own required-field check is replaced by the friendly one above */
 const _sc=spottedScreen;spottedScreen=function(){const r=_sc.apply(this,arguments);try{const f=document.getElementById('spotted-form');if(f)f.noValidate=true}catch(e){}return r};
 })();
+/* build 46: if the phone reloads the page while the camera is open (Android does this when memory is low), the location typed or found is kept as a draft. */
+(function(){
+const K='mq-spot-draft',N=['exactAddress','street','city','country','lat','lng'];
+function keep(f){try{const d={at:Date.now()};N.forEach(n=>{if(f.elements[n])d[n]=f.elements[n].value});if(d.lat||d.country||d.exactAddress)sessionStorage.setItem(K,JSON.stringify(d))}catch(e){}}
+document.addEventListener('input',e=>{const f=e.target.closest&&e.target.closest('#spotted-form');if(f)setTimeout(()=>keep(f),0)},true);
+document.addEventListener('change',e=>{const f=e.target.closest&&e.target.closest('#spotted-form');if(f)setTimeout(()=>keep(f),0)},true);
+document.addEventListener('click',e=>{const f=e.target.closest&&e.target.closest('#spotted-form');if(f)setTimeout(()=>keep(f),2500)},true);   // after "Use my location" or a map tap
+const _sc=spottedScreen;spottedScreen=function(){const r=_sc.apply(this,arguments);try{const f=document.getElementById('spotted-form'),d=JSON.parse(sessionStorage.getItem(K)||'null');
+  if(f&&d&&Date.now()-d.at<3600000){N.forEach(n=>{if(f.elements[n]&&d[n])f.elements[n].value=d[n]});f.dataset.mqTouched='1';
+    const lat=+d.lat,lng=+d.lng;if(d.lat&&isFinite(lat)){try{mapDraft={lat,lng};const go=()=>{if(window.leafletInstance){leafletInstance.setView([lat,lng],17);drawDraftMarker({lat,lng})}};setTimeout(go,600);setTimeout(go,1600)}catch(e){}try{updateSpottedPreview()}catch(e){}}
+    const n=f.querySelector('.mq-addr-note');if(n)n.textContent='We kept your location. Add the photo again if it is missing.'}}catch(e){}return r};
+const _ss=submitSpotted;submitSpotted=async function(f){const n0=(state.spotted||[]).length;await _ss(f);if((state.spotted||[]).length>n0)try{sessionStorage.removeItem(K)}catch(e){}};
+})();
