@@ -47,14 +47,19 @@ function ui(f){
   list.addEventListener('click',e=>{const b=e.target.closest('button[data-i]');if(!b)return;const a=res[+b.dataset.i];if(!a)return;apply(f,a);q.value=label(a);show([]);say('Got it! Check the details below.')});
   here.addEventListener('click',()=>{
     if(!navigator.geolocation){say('Your browser cannot share its location. Search an address instead.');return}
+    if(!window.isSecureContext){say('Location only works on the https:// address of the game.');return}
     here.disabled=true;say('Finding you…');
-    navigator.geolocation.getCurrentPosition(async pos=>{
+    async function gotPos(pos){
       const lat=Math.round(pos.coords.latitude*1e5)/1e5,lng=Math.round(pos.coords.longitude*1e5)/1e5;
       try{const a=await reverse(lat,lng);apply(f,a);q.value=label(a);say('Found you! Check the details below.')}
       catch(e){apply(f,{lat,lng,line:'',city:'',country:'',venue:''});say('Got your spot on the map. Please type the street and country below.')}
-      here.disabled=false},
-      err=>{here.disabled=false;say(err&&err.code===1?'Location is switched off for this site. Search an address instead, or allow location in your browser.':'Could not find you. Search an address instead, or tap the map.')},
-      {enableHighAccuracy:true,timeout:12000,maximumAge:30000})});
+      here.disabled=false;delete here.dataset.lowTried}
+    navigator.geolocation.getCurrentPosition(gotPos,
+      err=>{if(err&&err.code!==1&&!here.dataset.lowTried){here.dataset.lowTried='1';say('Still looking… (GPS is slow here, trying the network location)');
+          navigator.geolocation.getCurrentPosition(okPos,failPos,{enableHighAccuracy:false,timeout:15000,maximumAge:300000});return}failPos(err)},
+      {enableHighAccuracy:true,timeout:10000,maximumAge:60000});
+    function okPos(pos){return gotPos(pos)}
+    function failPos(err){here.disabled=false;delete here.dataset.lowTried;say(err&&err.code===1?'Location is blocked for this site. Allow it in your phone settings (Safari/Chrome → Location) or tap the map.':'Could not find you. Tap the map where the sticker is, or search an address.')}});
   return box}
 function mount(f){
   if(!f||f.querySelector('.mq-addr'))return;
