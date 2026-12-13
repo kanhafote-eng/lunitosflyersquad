@@ -68,7 +68,7 @@ function mount(f){
     const b=f.querySelector('[data-action="geocode-spotted"]');if(b)b.hidden=true;
     const first=f.querySelector('input[name=exactAddress]');if(first){const l=first.closest('label');if(l&&l.firstChild)l.firstChild.textContent='Address (filled in for you)'}}
   // tapping the map also fills the address
-  let tries=0;const hook=()=>{if(window.leafletInstance&&leafletInstance.on&&document.body.contains(f)){
+  let tries=0;const hook=()=>{if(typeof leafletInstance!=='undefined'&&leafletInstance&&leafletInstance.on&&document.body.contains(f)){
       let rt=0;leafletInstance.on('click',e=>{clearTimeout(rt);rt=setTimeout(async()=>{try{const a=await reverse(+e.latlng.lat.toFixed(5),+e.latlng.lng.toFixed(5));apply(f,a,{keepView:true})}catch(x){}},500)})}
     else if(tries++<20)setTimeout(hook,250)};
   setTimeout(hook,400);
