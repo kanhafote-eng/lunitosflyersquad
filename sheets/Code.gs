@@ -90,7 +90,7 @@ function doPost(e){
 }
 
 var ACTION_ROLE = { sync:'player', pull:'player',
-  staffLookup:'staff', staffQr:'staff', qrClaim:'player', arcadeStart:'player', arcadeEnd:'player', staffGrant:'staff', staffRedemptions:'staff', staffHandle:'staff',
+  staffLookup:'staff', staffQr:'staff', qrClaim:'player', arcadeStart:'player', arcadeEnd:'player', arcadeTop:'player', adminDiag:'admin', adminDiagClear:'admin', staffGrant:'staff', staffRedemptions:'staff', staffHandle:'staff',
   adminGet:'admin', adminSave:'admin', adminPlayers:'admin', adminSetTrust:'admin', adminReviewPlace:'admin', adminGrant:'admin', adminLog:'admin', adminStats:'admin', adminPlayerSave:'admin', adminPlayerDelete:'admin', adminPhotoDelete:'admin',
   presenceSync:'player', placeEdit:'player', playerRestore:'player', staffPickups:'staff', staffPickupHandle:'staff', adminImportPlaces:'admin',
   photoUpload:'player', staffSetAge:'staff', adminPhotos:'admin', adminPhotoPick:'admin',
@@ -215,6 +215,30 @@ function stateSync_(code, snap, touch){
 // Staff/admin material and points go straight into the player's real state.
 var QR_DAY_ = 3;
 var ARCADE_MAX_ = 3, ARCADE_DAY_ = 15;
+// ---- top 5 per mini-game: best score per player, kept in the key/value store (25 kept, 5 shown) ----
+function arcTop_(g){
+  var c = CacheService.getScriptCache(), raw = c.get('arctop:'+g), L = null;
+  try{ L = raw ? JSON.parse(raw) : null; }catch(e){ L = null; }
+  if(!L){ L = []; if(c.scan){ c.scan('arcb:').forEach(function(kv){ var m = /^arcb:(.+):([a-z]+)$/.exec(kv[0]); if(m && m[2]===g && Number(kv[1])>0) L.push({c:m[1], s:Number(kv[1]), t:0}); }); }
+    L.sort(function(a,b){ return b.s-a.s || a.t-b.t; }); L = L.slice(0,25); c.put('arctop:'+g, JSON.stringify(L), 31536000); }
+  return L;
+}
+function arcTopAdd_(g, code, score){
+  if(!(score>0)) return;
+  var L = arcTop_(g), i = -1; L.forEach(function(x,k){ if(x.c===code) i=k; });
+  if(i>=0){ if(L[i].s>=score) return; L.splice(i,1); }
+  L.push({c:code, s:score, t:Date.now()}); L.sort(function(a,b){ return b.s-a.s || a.t-b.t; }); L = L.slice(0,25);
+  CacheService.getScriptCache().put('arctop:'+g, JSON.stringify(L), 31536000);
+}
+function arcTopView_(g, code){
+  var L = arcTop_(g), out = [], me = pid_(code), pos = -1, n = 0;
+  for(var k=0; k<L.length; k++){ var r = findRow_('Players','Code',L[k].c);
+    if(!r || String(r.Access||'')==='banned' || String(r.Access||'')==='removed') continue;
+    n++; if(L[k].c===code) pos = n;
+    if(out.length<5){ var ex = {}; try{ ex = JSON.parse(r.Extras||'{}')||{}; }catch(e){}
+      out.push({pid:pid_(r.Code), name:String(r.Name||'Courier').slice(0,40), score:L[k].s, look:ex.look||{}, me:L[k].c===code}); } }
+  return {top:out, pos:pos, me:me};
+}
 // steps: score needed for 1, 2, 3 Mondinos · perSec/slack: highest believable score for the time played
 var ARCADE_ = { juggling:{steps:[10,25,45], perSec:4, slack:6}, tightrope:{steps:[15,30,50], perSec:3, slack:6}, trapeze:{steps:[3,7,12], perSec:1, slack:3}, run:{steps:[20,45,80], perSec:3, slack:12}, knives:{steps:[12,30,55], perSec:3, slack:8}, constellations:{steps:[3,6,9], perSec:0.6, slack:2} };
 function qrList_(){ var r = findRow_('Config','Key','pickup.qr'); try{ var v = JSON.parse(r && r.Value || '[]'); return Array.isArray(v)?v:[]; }catch(e){ return []; } }
@@ -630,7 +654,8 @@ var HANDLERS = {
     var t = qrToken_()+qrToken_(), c = CacheService.getScriptCache();
     c.put('arct:'+t, JSON.stringify({code:p.code, game:g, at:Date.now(), near:!!req.near}), 1800);
     var day = new Date().toLocaleDateString('en-CA',{timeZone:'Europe/Berlin'});
-    return {ok:true, token:t, today:Number(c.get('arcd:'+p.code+':'+day)||0), cap:ARCADE_DAY_, best:Number(c.get('arcb:'+p.code+':'+g)||0)};
+    var tv = {top:[],pos:-1}; try{ tv = arcTopView_(g, p.code); }catch(e){}
+    return {ok:true, token:t, today:Number(c.get('arcd:'+p.code+':'+day)||0), cap:ARCADE_DAY_, best:Number(c.get('arcb:'+p.code+':'+g)||0), top:tv.top, pos:tv.pos};
   },
   arcadeEnd: function(req){
     var p = req.player||{}; if(!validCode_(p.code)) throw new Error('bad player code');
@@ -646,7 +671,15 @@ var HANDLERS = {
     var give = Math.max(0, Math.min(pts, ARCADE_DAY_-today));
     if(give){ c.put(dk, String(today+give), 172800); grantNow_(p.code, {Points:give}); }
     var bk = 'arcb:'+p.code+':'+T.game, best = Number(c.get(bk)||0), rec = score>best; if(rec) c.put(bk, String(score), 31536000);
-    return {ok:true, score:score, earned:give, wouldEarn:pts, today:today+give, cap:ARCADE_DAY_, best:Math.max(best,score), record:rec, state:stateSync_(p.code, null, false)};
+    if(rec) arcTopAdd_(T.game, p.code, score);
+    var tv = {top:[],pos:-1}; try{ tv = arcTopView_(T.game, p.code); }catch(e){}
+    return {ok:true, score:score, earned:give, wouldEarn:pts, today:today+give, cap:ARCADE_DAY_, best:Math.max(best,score), record:rec, top:tv.top, pos:tv.pos, state:stateSync_(p.code, null, false)};
+  },
+  arcadeTop: function(req){
+    var p = req.player||{}; if(!validCode_(p.code)) throw new Error('bad player code');
+    var g = String(req.game||''); if(!ARCADE_[g]) throw new Error('unknown game');
+    var tv = arcTopView_(g, p.code), c = CacheService.getScriptCache();
+    return {ok:true, game:g, top:tv.top, pos:tv.pos, best:Number(c.get('arcb:'+p.code+':'+g)||0)};
   },
   placeEdit: function(req){
     // the player who added a place may fix its details; everybody gets the change on their next refresh
@@ -1032,6 +1065,17 @@ HANDLERS.act = function(req){
   return {ok:true, results:res, state:publicState_(S)};
 };
 
+
+// ---------------- build 47: Health / diagnostics (errors, calls and versions are added by the Edge Function) ----------------
+HANDLERS.adminDiag = function(req){
+  var now = Date.now(), H = 36e5, last = 0, act1h = 0, act24 = 0;
+  table_('Players').rows.forEach(function(r){ var t = ms_(r.LastSeen); if(t>last) last = t; if(now-t < H) act1h++; if(now-t < 24*H) act24++; });
+  var online = 0; table_('Presence').rows.forEach(function(r){ if(now-ms_(r.UpdatedAt) < 3*60000 && r.Lat!=='' && r.Lat!=null) online++; });
+  var lastW = 0; table_('World').rows.forEach(function(r){ var t = ms_(r.At); if(t>lastW) lastW = t; });
+  var oldPick = 0; table_('Pickups').rows.forEach(function(r){ if(r.Status==='pending' && now-ms_(r.RequestedAt) > 48*H) oldPick++; });
+  return {ok:true, game:{lastSeen:last, active1h:act1h, active24h:act24, onlineSharing:online, lastAction:lastW, oldPickups:oldPick}};
+};
+HANDLERS.adminDiagClear = function(req){ return {ok:true, sig:String(req.sig||'')}; };
 
 // ---------------- build 16: admin overview, player editing, photo space ----------------
 HANDLERS.adminStats = function(req){
