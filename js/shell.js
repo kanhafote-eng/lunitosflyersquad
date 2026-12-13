@@ -3,6 +3,7 @@
 const Shell=(()=>{
   const ICON={
     dash:'<path d="M3 13h7V3H3zM14 21h7V11h-7zM14 3h7v5h-7zM3 21h7v-5H3z"/>',
+    pulse:'<path d="M2 12h4l3-7 4 14 3-7h6"/>',
     users:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5"/><path d="M16 4.6a3.4 3.4 0 0 1 0 6.3M18.5 14.8c1.8.7 2.8 2.4 3 4.7"/>',
     chat:'<path d="M4 5h16v11H9l-5 4z"/>',
     flag:'<path d="M5 21V4M5 4h11l-2 4 2 4H5"/>',

@@ -3,6 +3,7 @@
 let D=null,tab='dashboard',pFilter='',pSearch='';
 const NAV=[
  {id:'dashboard',label:'Overview',icon:'dash',group:''},
+ {id:'Health',label:'Health',icon:'pulse',group:''},
  {id:'Players',label:'Players',icon:'users',group:'People'},
  {id:'Chat',label:'Chat',icon:'chat',group:'People'},
  {id:'Flags',label:'Reports',icon:'flag',group:'People'},
@@ -21,7 +22,7 @@ const NAV=[
  {id:'PickupQR',label:'Pickup QR',icon:'box',group:'Content'},
  {id:'Banners',label:'Announcements',icon:'mega',group:'Content'},
  {id:'Photos',label:'Photos',icon:'photo',group:'Content'}];
-const SUB={PickupQR:'Printable QR codes players scan themselves to pick up material.',Shows:'The next Zirkus Mond shows, read from zirkusmond.de every hour.',PickupPoints:'Where players can collect flyers. Zirkus Mond HQ is always the biggest pin.',dashboard:'How the game is going right now.',Players:'Find, edit, block or remove players.',Chat:'Moon chat settings and latest messages.',Flags:'Places that players reported.',Pickups:'Material requests waiting for approval.',Log:'The latest things players did.',Rewards:'Prizes players can ask for.',Cosmetics:'Outfits players can buy or find in chests.',Gadgets:'Gadgets crafted with minerals.',Config:'Points and rules. Change only the Value column.',Combos:'Bonus points for milestones.',Ranks:'Ranks and the Mondinos needed.',Places:'Where flyers can be left. New places show up here to check.',News:'News shown to players.',Banners:'Announcements on every player’s main screen.',Photos:'Sticker photos players shared, and the space they use.'};
+const SUB={Health:'Is the game working? Problems from players’ phones and from the server, last 30 days.',PickupQR:'Printable QR codes players scan themselves to pick up material.',Shows:'The next Zirkus Mond shows, read from zirkusmond.de every hour.',PickupPoints:'Where players can collect flyers. Zirkus Mond HQ is always the biggest pin.',dashboard:'How the game is going right now.',Players:'Find, edit, block or remove players.',Chat:'Moon chat settings and latest messages.',Flags:'Places that players reported.',Pickups:'Material requests waiting for approval.',Log:'The latest things players did.',Rewards:'Prizes players can ask for.',Cosmetics:'Outfits players can buy or find in chests.',Gadgets:'Gadgets crafted with minerals.',Config:'Points and rules. Change only the Value column.',Combos:'Bonus points for milestones.',Ranks:'Ranks and the Mondinos needed.',Places:'Where flyers can be left. New places show up here to check.',News:'News shown to players.',Banners:'Announcements on every player’s main screen.',Photos:'Sticker photos players shared, and the space they use.'};
 const nf=n=>Number(n||0).toLocaleString('en-GB');
 const fmtB=b=>{b=Number(b)||0;return b<1024?b+' B':b<1048576?(b/1024).toFixed(0)+' KB':b<1073741824?(b/1048576).toFixed(1)+' MB':(b/1073741824).toFixed(2)+' GB'};
 const ago=v=>{const t=new Date(v).getTime();if(!t)return'–';const m=Math.round((Date.now()-t)/60000);return m<2?'just now':m<60?m+' min ago':m<1440?Math.round(m/60)+' h ago':Math.round(m/1440)+' d ago'};
@@ -42,9 +43,58 @@ function boot(){
  Shell.mount({title:'Admin',items:NAV,onSignOut:()=>{Api.clear();login()},
   onReload:async()=>{try{await load();render();toast('Reloaded')}catch(x){toast(x.message,1)}},
   onSelect:(id,pg,it)=>{tab=id;pg.innerHTML=`<div class="page-head"><div><h1>${esc(it.label)}</h1><p class="sub">${esc(SUB[id]||'')}</p></div></div><div id="body"></div>`;badges();
-   const V={dashboard:dashboard,Players:players,Pickups:pickupsView,Log:logView,Photos:photosView,Banners:bannersView,PickupPoints:pointsView,Shows:showsView,PickupQR:()=>QrPanel.view($('#body')),Chat:chatView,Flags:flagsView};
+   const V={Health:healthView,dashboard:dashboard,Players:players,Pickups:pickupsView,Log:logView,Photos:photosView,Banners:bannersView,PickupPoints:pointsView,Shows:showsView,PickupQR:()=>QrPanel.view($('#body')),Chat:chatView,Flags:flagsView};
    (V[id]||editor)()}});
  Shell.start()}
+
+/* ---------- health / diagnostics ---------- */
+const KIND={server:['Server crash','p'],js:['Code error','p'],api:['Server answer','o'],net:['Connection','o'],slow:['Slow answer','o'],geo:['Location','b'],map:['Map','b'],ui:['Message seen','y'],photo:['Photo','y'],form:['Form','y'],game:['Mini game','y']};
+let HF='all';
+async function healthView(){const b=$('#body');b.innerHTML='<div class="card"><p>Checking…</p></div>';
+ const t0=performance.now();let d=null,err='';try{d=await Api.call('adminDiag')}catch(e){err=e.message}const ping=Math.round(performance.now()-t0);
+ if(!d||!d.counts){b.innerHTML=`<div class="card"><h2>🔴 The server did not answer</h2><p class="warn">${esc(err||'This page needs the latest server code (adminDiag). Paste the new index.ts in Supabase and reload.')}</p></div>`;return}
+ const now=d.now||Date.now(),DAY=864e5,LIMIT=500000,DBMAX=524288000;
+ const REAL=['server','js','api','net','slow','map','photo','game'];const p24=d.problems.filter(x=>now-x.last<DAY),crash=p24.filter(x=>x.kind==='server'),wide=p24.filter(x=>REAL.includes(x.kind)&&x.players>=3);
+ const today=d.counts.find(c=>c.d===new Date(now).toISOString().slice(0,10))||{n:0,err:0,slow:0};
+ const monthPct=Math.round(d.monthCalls/LIMIT*100),dbPct=Math.round(d.dbBytes/DBMAX*100);
+ const issues=[];let level=0;const add=(l,t)=>{issues.push([l,t]);level=Math.max(level,l)};
+ if(ping>3000)add(1,`The server took ${(ping/1000).toFixed(1)} s to answer this page.`);
+ if(crash.length)add(crash.reduce((a,x)=>a+x.n,0)>20?2:1,`${crash.length} kind(s) of server crash in the last 24 h.`);
+ if(wide.length)add(1,`${wide.length} problem(s) hit 3 or more players in the last 24 h.`);
+ if(today.slow>10)add(1,`${today.slow} slow answers (over 4 s) today.`);
+ if(monthPct>=90)add(2,`${monthPct}% of the monthly server calls of the Free plan used.`);else if(monthPct>=70)add(1,`${monthPct}% of the monthly server calls of the Free plan used.`);
+ if(dbPct>=90)add(2,`Database ${dbPct}% full.`);else if(dbPct>=70)add(1,`Database ${dbPct}% full.`);
+ if(d.events&&d.events.err)add(1,'Reading the shows from zirkusmond.de failed: '+d.events.err);
+ if(d.game&&d.game.oldPickups)add(1,`${d.game.oldPickups} pickup request(s) waiting more than 2 days.`);
+ const light=['🟢 All good','🟡 Worth a look','🔴 Something is wrong'][level];
+ const series=d.counts.slice().sort((a,b)=>a.d<b.d?-1:1).slice(-14);
+ const kinds=['all',...Object.keys(KIND).filter(k=>d.problems.some(x=>x.kind===k))];
+ const list=d.problems.filter(x=>HF==='all'||x.kind===HF);
+ const vers={};d.versions.forEach(v=>{const o=vers[v.build]||(vers[v.build]={n:0,ua:{}});o.n+=v.players;o.ua[v.ua]=(o.ua[v.ua]||0)+v.players});
+ const g=d.game||{};
+ b.innerHTML=`
+ <div class="card mq-health ${['ok','warn','bad'][level]}"><h2 style="margin:0">${light}</h2>${issues.length?`<ul>${issues.map(i=>`<li>${i[0]===2?'🔴':'🟡'} ${esc(i[1])}</li>`).join('')}</ul>`:'<p class="sub">No crashes, the server answers fast and there is room to grow.</p>'}</div>
+ <div class="tiles">
+  <div class="tile ${ping>3000?'p':ping>1200?'o':'g'}"><div class="lbl">Server answer</div><div class="big">${ping<1000?ping+' ms':(ping/1000).toFixed(1)+' s'}</div><div class="sm">for this page, just now</div></div>
+  <div class="tile b"><div class="lbl">Server calls</div><div class="big">${nf(today.n)}</div><div class="sm">today · ${nf(d.monthCalls)} this month (${monthPct}% of 500 000 Free)</div></div>
+  <div class="tile ${crash.length?'p':'g'}"><div class="lbl">Errors 24 h</div><div class="big">${nf(p24.filter(x=>REAL.includes(x.kind)).reduce((a,x)=>a+x.n,0))}</div><div class="sm">code, server, connection and map · ${nf(today.err)} server crashes today</div></div>
+  <div class="tile y"><div class="lbl">Players now</div><div class="big">${nf(g.active1h)}</div><div class="sm">last hour · ${nf(g.onlineSharing)} sharing location · last activity ${ago(g.lastSeen)}</div></div>
+  <div class="tile ${dbPct>=70?'o':'g'}"><div class="lbl">Database</div><div class="big">${fmtB(d.dbBytes)}</div><div class="sm">${dbPct}% of 500 MB (Free)</div></div>
+  <div class="tile ${d.events&&d.events.err?'o':'g'}"><div class="lbl">Shows feed</div><div class="big">${d.events&&d.events.err?'⚠️':'✓'}</div><div class="sm">${d.events&&d.events.at?'read '+ago(d.events.at):'read on demand'}${d.events&&d.events.src?' · '+esc(d.events.src):''}</div></div>
+ </div>
+ ${series.length>1?`<div class="card"><h2>Server calls per day</h2>${bars(series,'n','#5AB0FF','calls')}<h2 style="margin-top:14px">Server crashes per day</h2>${bars(series,'err','#FF5FB0','crashes')}</div>`:''}
+ <div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h2 style="margin:0">Problems (${nf(list.length)})</h2>
+  <div>${kinds.map(k=>`<button class="sm ${HF===k?'on':'alt'}" data-hf="${k}" style="min-height:32px;padding:2px 10px;margin:2px">${k==='all'?'All':esc(KIND[k][0])}</button>`).join('')}</div></div>
+  <p class="sub">Each line groups the same problem. “Copy” gives the full details to send to whoever fixes the game. “Fixed” hides it: if it comes back, it was not.</p>
+  ${list.length?`<div class="grid"><table><tr><th>What</th><th>Problem</th><th>Where</th><th>Times</th><th>Players</th><th>Phone · build</th><th>Last</th><th></th></tr>${list.map((x,i)=>`<tr><td><span class="pill" style="background:${({p:'#FF5FB0',o:'#ffb347',b:'#5AB0FF',y:'#FFD21F'})[KIND[x.kind]?KIND[x.kind][1]:'b']};color:#0B1B6B">${esc(KIND[x.kind]?KIND[x.kind][0]:x.kind)}</span></td><td style="max-width:340px">${esc(x.msg)}</td><td><small>${esc(x.place||'')}</small></td><td>${nf(x.n)}</td><td>${nf(x.players)}</td><td><small>${esc(x.ua||'server')}${x.build?' · '+esc(x.build):''}</small></td><td><small>${ago(x.last)}</small></td><td style="white-space:nowrap"><button class="alt sm" data-hc="${i}">Copy</button> <button class="good sm" data-hx="${i}">Fixed</button></td></tr>`).join('')}</table></div>`:'<p>Nothing to show. 🎉</p>'}
+  ${list.length>1?'<p><button class="alt" data-hxall>Mark all as fixed</button></p>':''}</div>
+ <div class="card"><h2>Builds in use (last 7 days)</h2>${Object.keys(vers).length?`<div class="grid"><table><tr><th>Build</th><th>Players</th><th>Phones</th></tr>${Object.entries(vers).sort((a,b)=>Number(b[0])-Number(a[0])).map(([v,o])=>`<tr><td><b>${esc(v)}</b></td><td>${nf(o.n)}</td><td><small>${Object.entries(o.ua).sort((a,b)=>b[1]-a[1]).map(([u,n])=>esc(u)+' ('+n+')').join(' · ')}</small></td></tr>`).join('')}</table></div><p class="sub">Players on an older build have the game cached: it updates when they reopen it.</p>`:'<p class="sub">No reports yet. Each phone reports once a day.</p>'}</div>`;
+ b.querySelectorAll('[data-hf]').forEach(x=>x.onclick=()=>{HF=x.dataset.hf;healthView()});
+ b.querySelectorAll('[data-hc]').forEach(x=>x.onclick=()=>{const r=list[+x.dataset.hc];const t=`MondQuest problem\nKind: ${r.kind}\nMessage: ${r.msg}\nWhere: ${r.place}\nTimes: ${r.n} · players: ${r.players}\nPhone: ${r.ua||'server'} · build ${r.build||'?'}\nFirst: ${new Date(r.first).toISOString()} · last: ${new Date(r.last).toISOString()}`;
+  (navigator.clipboard&&navigator.clipboard.writeText?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast('Copied'),()=>prompt('Copy these details',t))});
+ b.querySelectorAll('[data-hx]').forEach(x=>x.onclick=async()=>{try{await Api.call('adminDiagClear',{sig:list[+x.dataset.hx].sig});toast('Marked as fixed');healthView()}catch(e){toast(e.message,1)}});
+ const all=b.querySelector('[data-hxall]');if(all)all.onclick=async()=>{if(!confirm('Hide all problems in the list? New ones will show up again.'))return;try{await Api.call('adminDiagClear',{sig:'*'});toast('All marked as fixed');healthView()}catch(e){toast(e.message,1)}};
+}
 
 /* ---------- overview ---------- */
 function bars(series,key,color,label){const mx=Math.max(1,...series.map(x=>x[key]));
