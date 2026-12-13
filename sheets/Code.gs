@@ -90,7 +90,7 @@ function doPost(e){
 }
 
 var ACTION_ROLE = { sync:'player', pull:'player',
-  staffLookup:'staff', staffQr:'staff', qrClaim:'player', arcadeStart:'player', arcadeEnd:'player', arcadeTop:'player', adminDiag:'admin', adminDiagClear:'admin', staffGrant:'staff', staffRedemptions:'staff', staffHandle:'staff',
+  staffLookup:'staff', staffQr:'staff', qrClaim:'player', arcadeStart:'player', arcadeEnd:'player', arcadeTop:'player', passStart:'player', passJoin:'player', passBeat:'player', adminDiag:'admin', adminDiagClear:'admin', staffGrant:'staff', staffRedemptions:'staff', staffHandle:'staff',
   adminGet:'admin', adminSave:'admin', adminPlayers:'admin', adminSetTrust:'admin', adminReviewPlace:'admin', adminGrant:'admin', adminLog:'admin', adminStats:'admin', adminPlayerSave:'admin', adminPlayerDelete:'admin', adminPhotoDelete:'admin',
   presenceSync:'player', placeEdit:'player', playerRestore:'player', staffPickups:'staff', staffPickupHandle:'staff', adminImportPlaces:'admin',
   photoUpload:'player', staffSetAge:'staff', adminPhotos:'admin', adminPhotoPick:'admin',
@@ -720,7 +720,9 @@ var HANDLERS = {
       var id = pid_(r.Code);
       online.push({pid:id,name:String(r.Name||'Courier'),sharing:!!sharingIds[id],me:r.Code===p.code});
     });
-    return {ok:true, online:online.slice(0,100), sharing:sharing.slice(0,100)};
+    var circles = [], plog = [];
+    if(!minor){ try{ var PL = passLoad_(); circles = PL.map(passPublic_); plog = passLogLoad_(); if(PASS_CHANGED_) passSave_(PL); }catch(e){} }
+    return {ok:true, now:nowMs, online:online.slice(0,100), sharing:sharing.slice(0,100), circles:circles, passLog:plog, passOk:!minor};
   },
   adminImportPlaces: function(req){
     var rows = req.rows||[]; if(!rows.length) throw new Error('No rows to import');
@@ -1065,6 +1067,78 @@ HANDLERS.act = function(req){
   return {ok:true, results:res, state:publicState_(S)};
 };
 
+
+// ---------------- build 48: Club Passing on the main map ----------------
+// Circles of up to 10 players (16+, sharing their location). Every phone draws the same clubs from the member list and the
+// start time, so only joins, drops and a heartbeat every few seconds travel. 1 Mondino per minute in rhythm, max 3 per session,
+// inside the daily mini-game cap.
+var PASS_CHANGED_ = false, PASS_MAX_ = 10, PASS_IDLE_ = 25000, PASS_ALONE_ = 120000, PASS_MIN_ = 60, PASS_GIVE_ = 3;
+function passLoad_(){
+  var c = CacheService.getScriptCache(), L = [], raw = c.get('pass:c')||''; try{ L = JSON.parse(raw||'[]')||[]; }catch(e){ L = []; }
+  var now = Date.now(), keep = [], log = null, n0 = L.reduce(function(a,k){ return a+(k.m||[]).length; },0);
+  L.forEach(function(k){
+    k.m = (k.m||[]).filter(function(m){ return now - m.b < PASS_IDLE_; });
+    if(k.m.length>=2) k.two = now;
+    if(!k.m.length || (k.m.length<2 && now-(k.two||k.at) > PASS_ALONE_)){
+      if((k.peak||0)>=2 && (k.two||k.at)-k.at >= 20000){ log = log || passLogLoad_(); log.unshift({at:k.two||now, n:k.peak, secs:Math.round(((k.two||now)-k.at)/1000), names:(k.names||[]).slice(0,3)}); }
+      return; }
+    keep.push(k); });
+  if(log) c.put('pass:log', JSON.stringify(log.filter(function(x){ return now-x.at < 14*864e5; }).slice(0,20)), 1300000);
+  PASS_CHANGED_ = keep.length!==L.length || keep.reduce(function(a,k){ return a+k.m.length; },0)!==n0;
+  return keep;
+}
+function passLogLoad_(){ try{ return JSON.parse(CacheService.getScriptCache().get('pass:log')||'[]')||[]; }catch(e){ return []; } }
+function passSave_(L){ CacheService.getScriptCache().put('pass:c', JSON.stringify(L), 86400); }
+function passPublic_(k){ return {id:k.id, at:k.at, peak:k.peak||k.m.length, m:k.m.map(function(m){ return {pid:m.p, name:m.n, look:m.l||{}, lat:m.la, lng:m.ln, j:m.j, x:m.x||0, d:m.d||0}; })}; }
+function passWho_(p){
+  if(!validCode_(p.code)) throw new Error('bad player code');
+  var pr = findRow_('Players','Code',p.code); if(!pr) throw new Error('Unknown player');
+  if(String(pr.Age)==='u16') throw new Error('Club Passing is for players 16 and over.');
+  var row = findRow_('Presence','Code',p.code);
+  if(!row || row.Lat==='' || row.Lng==='' || Date.now()-ms_(row.UpdatedAt) > 30*60000) throw new Error('Share your location to play Club Passing.');
+  var look = {}; try{ look = JSON.parse(String(row.Look||'{}')); }catch(e){}
+  return {c:p.code, p:pid_(p.code), n:String(pr.Name||row.Name||'Courier').slice(0,40), l:look, la:Number(row.Lat), ln:Number(row.Lng)};
+}
+function passMine_(L, code){ for(var i=0;i<L.length;i++) for(var j=0;j<L[i].m.length;j++) if(L[i].m[j].c===code) return {k:L[i], m:L[i].m[j]}; return null; }
+function passAdd_(k, w){ var now = Date.now(); w.j = now; w.b = now; w.s = 0; w.e = 0; w.d = 0; w.x = 0; k.m.push(w);
+  k.peak = Math.max(k.peak||0, k.m.length); k.names = k.names||[]; if(k.names.indexOf(w.n)<0 && k.names.length<10) k.names.push(w.n); if(k.m.length>=2) k.two = now; }
+HANDLERS.passStart = function(req){
+  var w = passWho_(req.player||{}), L = passLoad_(), mine = passMine_(L, w.c);
+  if(!mine){ if(L.length>=20) throw new Error('Too many circles right now. Join one!');
+    var k = {id:'pc'+Date.now().toString(36)+Math.random().toString(36).slice(2,6), at:Date.now(), m:[], peak:0, two:0, by:w.n}; passAdd_(k, w); L.push(k); passSave_(L); mine = {k:k}; }
+  return {ok:true, now:Date.now(), circle:passPublic_(mine.k), me:w.p};
+};
+HANDLERS.passJoin = function(req){
+  var w = passWho_(req.player||{}), L = passLoad_(), mine = passMine_(L, w.c), id = String(req.id||'');
+  if(mine && mine.k.id!==id){ mine.k.m = mine.k.m.filter(function(m){ return m.c!==w.c; }); mine = null; }
+  if(!mine){ var k = null; L.forEach(function(x){ if(x.id===id) k = x; });
+    if(!k) throw new Error('This circle has ended. Start a new one!');
+    if(k.m.length>=PASS_MAX_) throw new Error('This circle is full ('+PASS_MAX_+' jugglers).');
+    passAdd_(k, w); mine = {k:k}; }
+  L = L.filter(function(x){ return x.m.length; }); passSave_(L);
+  return {ok:true, now:Date.now(), circle:passPublic_(mine.k), me:w.p};
+};
+HANDLERS.passBeat = function(req){
+  var p = req.player||{}; if(!validCode_(p.code)) throw new Error('bad player code');
+  var L = passLoad_(), mine = passMine_(L, p.code), now = Date.now();
+  if(!mine || mine.k.id!==String(req.id||'')){ passSave_(L); return {ok:true, gone:true, now:now}; }
+  var k = mine.k, m = mine.m;
+  if(req.leave){ k.m = k.m.filter(function(x){ return x.c!==p.code; }); passSave_(passLoad_Keep_(L)); return {ok:true, gone:true, now:now}; }
+  var row = findRow_('Presence','Code',p.code); if(row && row.Lat!=='' ){ m.la = Number(row.Lat); m.ln = Number(row.Lng); }
+  var secs = Math.max(0, Math.min(Number(req.secs)||0, (now-m.b)/1000 + 1, 8));
+  m.s += secs; m.b = now; var d = Math.max(0, Math.floor(Number(req.drops)||0)); if(d>m.d){ m.d = d; m.x = now; }
+  var give = 0;
+  if(m.e < PASS_GIVE_ && Math.floor(m.s/PASS_MIN_) > m.e){
+    var c = CacheService.getScriptCache(), day = new Date().toLocaleDateString('en-CA',{timeZone:'Europe/Berlin'}), dk = 'arcd:'+p.code+':'+day, today = Number(c.get(dk)||0);
+    m.e++; if(today < ARCADE_DAY_){ give = 1; c.put(dk, String(today+1), 172800); grantNow_(p.code, {Points:1}); } }
+  passSave_(L);
+  var out = {ok:true, now:now, circle:passPublic_(k), me:m.p, secs:Math.round(m.s), earnedTotal:m.e, earned:give};
+  if(give) out.state = stateSync_(p.code, null, false);
+  return out;
+};
+function passLoad_Keep_(L){ var now = Date.now(); return L.filter(function(k){ if(k.m.length) return true;
+  if((k.peak||0)>=2 && (k.two||k.at)-k.at >= 20000){ var log = passLogLoad_(); log.unshift({at:now, n:k.peak, secs:Math.round(((k.two||now)-k.at)/1000), names:(k.names||[]).slice(0,3)}); CacheService.getScriptCache().put('pass:log', JSON.stringify(log.slice(0,20)), 1300000); }
+  return false; }); }
 
 // ---------------- build 47: Health / diagnostics (errors, calls and versions are added by the Edge Function) ----------------
 HANDLERS.adminDiag = function(req){
