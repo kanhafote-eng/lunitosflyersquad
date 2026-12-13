@@ -43,6 +43,11 @@ if(window.visualViewport)visualViewport.addEventListener('resize',fit);addEventL
 function shell(){closeStage();const el=document.createElement('div');el.className='mq33-stage';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');document.body.appendChild(el);document.body.classList.add('mq33-open');stage={el};fit();return el}
 function showCard(e,label){if(!e)return '';const d=e.dates&&e.dates[0];const when=d?new Date(d).toLocaleString('en-GB',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',timeZone:'Europe/Berlin'}):'';const more=e.dates&&e.dates.length>1?` · ${e.dates.length} dates`:'';
   return `<a class="mq33-ad" ${e.link?`href="${E(e.link)}" target="_blank" rel="noopener"`:''} aria-label="${E(label)}: ${E(e.title)}"><span class="mq33-ad-tag">${E(label)}</span>${e.image?`<img src="${E(e.image)}" alt="">`:'<span class="mq33-ad-ph">🎪</span>'}<span class="mq33-ad-body"><b>${E(e.title)}</b><small>${E(when+more)} · Zirkus Mond</small>${e.link?'<span class="button mq33-ad-btn">🎟️ Get tickets</span>':''}</span></a>`}
+function topList(r,G,full){const T=r&&r.top||[];if(!T.length)return full?'<div class="mq47-top"><h3>🏆 Top 5</h3><p class="small">No scores yet: be the first!</p></div>':'';
+  const look=l=>{try{return lunitoSrc(Object.assign({},CONFIG.look&&CONFIG.look.defaults||{},l||{}))}catch(e){return''}};
+  const rows=(full?T:T.slice(0,3)).map((x,i)=>`<li class="${x.me?'me':''}"><b>${['🥇','🥈','🥉','4','5'][i]}</b><img src="${E(look(x.look))}" alt=""><span>${E(x.name)}${x.me?' (you)':''}</span><em>${E(String(x.score))}</em></li>`).join('');
+  const pos=r.pos>5?`<p class="small">You are #${r.pos} · your record ${E(String(r.best||0))}</p>`:r.pos<0&&full?'<p class="small">Score more to enter the Top 5!</p>':'';
+  return `<div class="mq47-top${full?'':' mini'}" style="--c:${G.color}"><h3>🏆 Top 5</h3><ol>${rows}</ol>${pos}</div>`}
 const shows=()=>{try{return window.mqShows?mqShows.upcoming():[]}catch(e){return[]}};
 async function play(p){const G=GAMES[p.game];if(!G)return;try{leafletInstance&&leafletInstance.closePopup()}catch(e){}
   const el=shell();const S=shows();
@@ -50,6 +55,7 @@ async function play(p){const G=GAMES[p.game];if(!G)return;try{leafletInstance&&l
   let near=false;if(!p.fixed){const h=await here();if(h)near=distM(h[0],h[1],p.lat,p.lng)<=NEAR_M}
   let tok=null;try{const r=await mqPost({action:'arcadeStart',game:p.game,near,player:{code:state.user.code,name:state.user.name}});if(r&&r.ok){tok=r;setBest(p.game,r.best)}}catch(e){}
   if(!stage||stage.el!==el)return;
+  if(tok&&tok.top){const h=el.querySelector('.mq33-intro > p');if(h)h.insertAdjacentHTML('afterend',topList(Object.assign({},tok,{best:tok.best}),G,false))}
   const note=el.querySelector('[data-mq33-note]');if(note)note.textContent=!tok?'Offline: you can play, but Mondinos need a connection.':tok.today>=tok.cap?'Daily Mondinos collected, play for fun and beat your record!':(near?'🌟 You are at the portal: double Mondinos!':`Up to 3 Mondinos · today ${tok.today}/${tok.cap}`);
   let n=4;const cnt=el.querySelector('[data-mq33-count]');const go=()=>{clearInterval(iv);if(stage&&stage.el===el)run(p,G,tok,near)};
   const iv=setInterval(()=>{n--;if(cnt)cnt.textContent=n>0?n:'';if(n<=0)go()},1000);
@@ -75,7 +81,7 @@ async function finish(p,G,tok,near,score){if(!stage)return;const el=stage.el;try
   let line;if(!tok||!r||!r.ok)line='No Mondinos this time (no connection).';else if(r.earned>0)line=`+${r.earned} Mondino${r.earned>1?'s':''}${near?' · portal bonus ×2':''} · today ${r.today}/${r.cap}`;else if(r.today>=r.cap)line='Daily Mondinos collected, play for fun and beat your record!';else line='Keep going: a higher score earns Mondinos.';
   if(r&&r.earned)try{tone(784,.1);setTimeout(()=>tone(1175,.12),110)}catch(e){}
   const S=shows();
-  el.innerHTML=`<div class="mq33-intro mq33-result"><h2 style="--c:${G.color}">${rec?'🏆 New record!':'Well played!'}</h2><div class="mq33-big">${sc}</div><p>Record: <b>${best}</b></p><p class="mq33-earn">${E(line)}</p>${showCard(S[1]||S[0],'DON’T MISS')}<div class="actions"><button type="button" class="button" data-mq33-again="${E(p.id)}">Play again</button><button type="button" class="button quiet" data-mq33-close>Back to map</button></div></div>`;
+  el.innerHTML=`<div class="mq33-intro mq33-result"><h2 style="--c:${G.color}">${rec?'🏆 New record!':'Well played!'}</h2><div class="mq33-big">${sc}</div><p>Record: <b>${best}</b></p><p class="mq33-earn">${E(line)}</p>${r&&r.ok&&r.pos>0&&r.pos<=5&&r.record?`<p class="mq47-place">You are #${r.pos} in the Top 5!</p>`:''}${r&&r.ok?topList(Object.assign({},r,{best}),G,true):''}${showCard(S[1]||S[0],'DON’T MISS')}<div class="actions"><button type="button" class="button" data-mq33-again="${E(p.id)}">Play again</button><button type="button" class="button quiet" data-mq33-close>Back to map</button></div></div>`;
   stage.result={score:sc,earned:r&&r.earned||0,today:r&&r.today,record:rec}}
 document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-mq33-play],[data-mq33-again],[data-mq33-close]');if(!t)return;e.preventDefault();
   if(t.hasAttribute('data-mq33-close'))return closeStage();
