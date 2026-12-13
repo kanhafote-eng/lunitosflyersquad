@@ -19,6 +19,8 @@ function entries(){const out=[],m=me(),cut=Date.now()-WINDOW;if(!state.user)retu
   (state.places||[]).forEach(p=>{if(!p.remote||p.retired)return;const mm=/^(.*?)\s*\(([A-Za-z0-9\-]{3,24})\)\s*$/.exec(String(p.discoverer||''));if(!mm||mm[2]===m)return;
     const at=p.serverAt||p.createdAt||0;if(!at||at<cut)return;
     out.push({id:'p:'+p.id,at,icon:'📍',who:mm[1],html:`<b>${E(mm[1])}</b> added a new place: <b>${E(p.name)}</b>`,lat:p.lat,lng:p.lng,short:`${mm[1]} added a new place: ${p.name}`})});
+  try{(window.mqPassing&&mqPassing.log()||[]).forEach(x=>{if(!x.at||x.at<cut)return;const mins=Math.max(1,Math.round(x.secs/60)),who=(x.names||[]).join(', ');
+    out.push({id:'pc:'+x.at,at:x.at,icon:'🤹',who,html:`<b>${x.n} jugglers</b> passed clubs on the map for ${mins} min 🔥<br><small>${E(who)}${x.n>(x.names||[]).length?' and more':''}</small>`,short:`${x.n} jugglers passed clubs for ${mins} min 🔥`})})}catch(e){}
   return out.sort((a,b)=>b.at-a.at)}
 const unreadFeed=()=>{const s=seenAt();return entries().filter(e=>e.at>s).length};
 /* ---- bell badge: news + activity ---- */

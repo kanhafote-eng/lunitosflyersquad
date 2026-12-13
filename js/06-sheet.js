@@ -125,7 +125,7 @@ async function presence(extra){
   if(mqAgeU16())extra=undefined;
   try{const look={...playerSnapshot()};delete look.code;delete look.name;try{look.equipped=((state.accessories&&state.accessories.equipped)||[]).slice(0,12);look.gadgetsOn=((state.gadgets&&state.gadgets.equipped)||[]).slice(0,8)}catch(e){}
     const res=await post({action:'presenceSync',player:{code:state.user.code,name:state.user.name},look,...(extra||{})});
-    if(res&&res.ok){PST.at=Date.now();PST.err='';rOnline=res.online||[];rSharing=res.sharing||[];try{refreshPresenceList();if(leafletInstance)refreshMarkers();if(currentView==='players'&&window.playersScreen&&!document.querySelector('input:focus'))playersScreen()}catch(e){}}
+    if(res&&res.ok){PST.at=Date.now();PST.err='';rOnline=res.online||[];rSharing=res.sharing||[];try{window.mqPassing&&mqPassing.feed(res)}catch(e){}try{refreshPresenceList();if(leafletInstance)refreshMarkers();if(currentView==='players'&&window.playersScreen&&!document.querySelector('input:focus'))playersScreen()}catch(e){}}
     else PST.err=(res&&res.error)||'The server did not answer.';
   }catch(e){PST.err=e&&e.message?e.message:'No connection.'}
 }
