@@ -141,12 +141,29 @@ shareLocation=function(){
   if(!state.user?.code){toast('Create a profile first.');return}
   if(!navigator.geolocation){toast('Geolocation is unavailable in this browser.');return}
   if(!window.isSecureContext&&location.hostname!=='localhost'){toast('Location requires HTTPS or localhost.');return}
-  navigator.geolocation.getCurrentPosition(pos=>{
+  toast('Finding your location…');
+  mqLocate().then(pos=>{
     const code=String(state.user.code),entry={code,name:state.user.name,avatar:playerSnapshot(),lat:pos.coords.latitude,lng:pos.coords.longitude,updatedAt:Date.now(),expires:Date.now()+30*60*1000};
     try{localStorage.setItem(presenceKey(code),JSON.stringify(entry))}catch(e){}
     presence({lat:pos.coords.latitude,lng:pos.coords.longitude});refreshPresenceList();refreshMarkers();
     toast('Location shared with other players for 30 minutes (shown only roughly, within a couple of hundred metres).')},
-    ()=>toast('Could not get your location. Nothing was shared.'),{enableHighAccuracy:false,timeout:10000,maximumAge:0})};
+    err=>mqLocateHelp(err))};
+/* build 49: find the phone's position patiently (network first, then GPS) and, if it fails, say why and how to fix it */
+window.mqLocate=function(){return new Promise((ok,no)=>{const G=navigator.geolocation;if(!G){no({code:0});return}
+  G.getCurrentPosition(ok,e=>{if(e&&e.code===1){no(e);return}
+    G.getCurrentPosition(ok,no,{enableHighAccuracy:true,timeout:20000,maximumAge:0})},{enableHighAccuracy:false,timeout:12000,maximumAge:120000})})};
+window.mqLocateHelp=function(err){const c=err&&err.code,an=/Android/.test(navigator.userAgent),ios=/iPhone|iPad/.test(navigator.userAgent);
+  const steps=c===1?(an?['In Chrome, tap the icon left of the web address (🔒 or ⚙) → <b>Permissions</b> → <b>Location</b> → <b>Allow</b>.','If it is already allowed: Android <b>Settings → Apps → Chrome → Permissions → Location</b> → <b>Allow only while using the app</b>.','Reload the game and try again.']
+      :ios?['iPhone <b>Settings → Privacy & Security → Location Services</b>: switch it on.','Then <b>Settings → Safari</b> (or Chrome) <b>→ Location</b> → <b>Ask</b> or <b>Allow</b>.','Reload the game and try again.']
+      :['Allow location for this site in your browser (the icon left of the web address).','Reload the game and try again.'])
+    :c===2?['Switch on <b>Location</b> in your phone’s quick settings (swipe down from the top).','Try again.']
+    :c===3?['Your phone took too long to find you. Switch on <b>Location</b> (and Wi-Fi, it helps indoors) or go near a window.','Try again.']
+    :['This browser cannot share a location. Try Chrome or Safari.'];
+  const t=c===1?'Location is blocked':c===2?'Your phone could not find its position':c===3?'Finding you took too long':'Location not available';
+  document.querySelectorAll('.mq49-help').forEach(x=>x.remove());const d=document.createElement('div');d.className='mq49-help';d.setAttribute('role','dialog');
+  d.innerHTML=`<div class="mq49-box"><h3>📍 ${t}</h3><p>Nothing was shared. To fix it:</p><ol>${steps.map(x=>'<li>'+x+'</li>').join('')}</ol><div><button type="button" data-retry>Try again</button><button type="button" data-close>Close</button></div></div>`;
+  document.body.appendChild(d);d.querySelector('[data-close]').onclick=()=>d.remove();d.querySelector('[data-retry]').onclick=()=>{d.remove();shareLocation()};
+  d.addEventListener('click',e=>{if(e.target===d)d.remove()})};
 const _stop=stopLocationShare;
 stopLocationShare=function(){_stop();presence({stop:true})};
 setInterval(()=>{if(document.hidden||!state.user)return;

@@ -618,3 +618,8 @@ body.mq33-open{overflow:hidden}
 .mq38-call>div{grid-column:1/-1;display:flex;gap:8px}.mq38-call button{flex:1;min-height:44px;border-radius:12px;font-weight:900;border:0}
 .mq38-go{background:#FFD666;color:#0a1a4a}.mq38-no{background:rgba(255,255,255,.1);color:#fff;border:1px solid rgba(255,255,255,.3)!important}
 @media (prefers-reduced-motion:reduce){.mq38-tap{transform:none}}
+/* build 49: why the location could not be shared */
+.mq49-help{position:fixed;inset:0;z-index:3000;background:rgba(3,8,30,.6);display:grid;place-items:center;padding:16px}
+.mq49-box{max-width:420px;width:100%;background:rgba(10,26,74,.96);border:1px solid rgba(255,214,102,.7);border-radius:18px;padding:18px;color:#fff;box-shadow:0 10px 40px rgba(0,0,0,.6)}
+.mq49-box h3{margin:0 0 6px;color:#FFD666}.mq49-box ol{margin:8px 0 14px;padding-left:20px;display:grid;gap:8px}.mq49-box b{color:#FFD666}
+.mq49-box>div{display:flex;gap:8px}.mq49-box button{flex:1;min-height:46px;border-radius:12px;font-weight:900;border:0;background:#FFD666;color:#0a1a4a}.mq49-box [data-close]{background:rgba(255,255,255,.1);color:#fff;border:1px solid rgba(255,255,255,.3)}
