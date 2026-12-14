@@ -623,3 +623,13 @@ body.mq33-open{overflow:hidden}
 .mq49-box{max-width:420px;width:100%;background:rgba(10,26,74,.96);border:1px solid rgba(255,214,102,.7);border-radius:18px;padding:18px;color:#fff;box-shadow:0 10px 40px rgba(0,0,0,.6)}
 .mq49-box h3{margin:0 0 6px;color:#FFD666}.mq49-box ol{margin:8px 0 14px;padding-left:20px;display:grid;gap:8px}.mq49-box b{color:#FFD666}
 .mq49-box>div{display:flex;gap:8px}.mq49-box button{flex:1;min-height:46px;border-radius:12px;font-weight:900;border:0;background:#FFD666;color:#0a1a4a}.mq49-box [data-close]{background:rgba(255,255,255,.1);color:#fff;border:1px solid rgba(255,255,255,.3)}
+/* build 50: Circus Run runs by itself and is played sideways */
+.mq35-turn{position:absolute;inset:0;z-index:5;display:grid;place-items:center;background:rgba(6,8,34,.9);padding:24px;text-align:center}
+.mq35-turn>div{max-width:320px;display:grid;gap:10px;justify-items:center}
+.mq35-turn b{font-size:20px;color:#FFD666}.mq35-turn p{margin:0;opacity:.85}
+.mq35-phone{font-size:54px;animation:mq35rot 1.8s ease-in-out infinite}
+@keyframes mq35rot{0%,25%{transform:rotate(0)}55%,85%{transform:rotate(-90deg)}100%{transform:rotate(0)}}
+.mq35-turn button{min-height:46px;min-width:220px;border-radius:12px;border:0;font-weight:900;background:#FFD666;color:#0a1a4a}
+.mq35-turn button.alt{background:rgba(255,255,255,.1);color:#fff;border:1px solid rgba(255,255,255,.35)}
+@media (prefers-reduced-motion:reduce){.mq35-phone{animation:none}}
+.mq33-canvas{min-height:0;height:0}
