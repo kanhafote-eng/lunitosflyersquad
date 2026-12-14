@@ -1,6 +1,6 @@
 # Cosmic Circus Run · how to add a new stage
 
-The player moves the Lunito with ◀ ▶, jumps with ⤒ (hold = higher) and lets go of a trapeze with ⤒. Arrow keys / space work on a keyboard.
+The Lunito runs forward by itself and the game is played in landscape (a phone held upright is asked to turn). Tap or ⤒ jumps (hold = higher), hold ⤓ ducks. Running off a platform edge towards a trapeze grabs it automatically; trapezes swing in a fixed rhythm and a tap while the bar glows green flies the Lunito straight to the next trapeze (or the next floor). A tap too early drops it on the safety net: one life, and it is carried forward anyway. Space / ↓ work on a keyboard.
 Stages are plain data, so the game can grow with the community.
 
 ## Files
