@@ -658,3 +658,27 @@ body.mq33-open{overflow:hidden}
 .mq39-pop{position:fixed;inset:0;z-index:3000;display:grid;place-items:center;background:rgba(3,8,30,.6);padding:16px}
 .mq39-popbox{max-width:380px;width:100%;padding:18px;border-radius:18px;background:rgba(10,26,74,.96);border:1px solid #FFD666;color:#fff}.mq39-popbox h3{margin:0 0 6px;color:#FFD666}
 .mq39-popbox button{margin-top:12px;width:100%;min-height:46px;border-radius:12px;border:0;background:#FFD666;color:#0a1a4a;font-weight:900}
+/* build 53: Arcade button and panel */
+html[data-theme] .map-world .world-shortcut.mq40-btn{top:172px!important;right:12px!important;left:auto!important}
+html[data-theme] .map-world .world-shortcut.mq40-btn.below-chat{top:222px!important}
+.mq40-btn svg{width:24px;height:24px}
+.mq40-sheet{position:fixed;inset:0;z-index:2500;display:grid;align-items:end;justify-items:center;background:rgba(3,8,30,.55);padding:12px}
+.mq40-box{width:100%;max-width:460px;max-height:86vh;overflow:auto;padding:16px;border-radius:22px;background:rgba(10,26,74,.94);border:1px solid rgba(124,255,107,.6);box-shadow:0 0 30px rgba(124,255,107,.2);backdrop-filter:blur(10px);color:#fff}
+.mq40-head{display:flex;justify-content:space-between;align-items:center}.mq40-head h2{margin:0;color:#7CFF6B;text-shadow:0 0 12px rgba(124,255,107,.5)}
+.mq40-x{width:40px;height:40px;border-radius:50%;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.08);color:#fff;font-weight:900}
+.mq40-sub{margin:4px 0 12px;font-size:13px;opacity:.9}.mq40-sub b{color:#FFD666}
+.mq40-list{display:grid;gap:8px}
+.mq40-game{display:grid;grid-template-columns:14px 1fr auto;gap:10px;align-items:center;text-align:left;padding:12px;border-radius:16px;border:1px solid color-mix(in srgb,var(--c) 60%,transparent);background:rgba(31,79,168,.35);color:#fff}
+.mq40-dot{width:14px;height:14px;border-radius:50%;background:var(--c);box-shadow:0 0 10px var(--c)}
+.mq40-tx>b{display:block;font-size:15px;color:var(--c)}.mq40-tx small{display:block;font-size:12px;opacity:.85;margin-top:2px}.mq40-meta b{color:#FFD666}
+.mq40-go{padding:8px 14px;border-radius:12px;background:var(--c);color:#0a1a4a;font-weight:900;font-size:13px}
+/* build 53: each main-screen button has its own neon colour */
+html[data-theme] .map-world .news-bell{--mqc:#FF5FB0}
+html[data-theme] .map-world .world-shortcut{--mqc:#35C7FF}
+html[data-theme] .map-world .world-shortcut.chat-shortcut{--mqc:#B48CFF}
+html[data-theme] .map-world .world-shortcut.mq40-btn{--mqc:#7CFF6B}
+html[data-theme] .map-world .location-tool{--mqc:#FFA24D}
+html[data-theme] .map-world .center-tool{--mqc:#7FD8FF}
+html[data-theme=night] .map-world :is(.news-bell,.world-shortcut,.location-tool,.center-tool){border-color:var(--mqc)!important;color:var(--mqc)!important;box-shadow:3px 3px 0 color-mix(in srgb,var(--mqc) 45%,#0d0838)!important,0 0 14px color-mix(in srgb,var(--mqc) 40%,transparent)!important}
+html[data-theme=day] .map-world :is(.news-bell,.world-shortcut,.location-tool,.center-tool){border-color:color-mix(in srgb,var(--mqc) 70%,#1A1250)!important;color:color-mix(in srgb,var(--mqc) 55%,#1A1250)!important}
+html[data-theme] .map-world :is(.news-bell,.world-shortcut,.location-tool,.center-tool) svg{stroke:currentColor}
