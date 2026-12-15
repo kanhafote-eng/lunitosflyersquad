@@ -95,7 +95,7 @@ var ACTION_ROLE = { sync:'player', pull:'player',
   presenceSync:'player', placeEdit:'player', playerRestore:'player', staffPickups:'staff', staffPickupHandle:'staff', adminImportPlaces:'admin',
   photoUpload:'player', staffSetAge:'staff', adminPhotos:'admin', adminPhotoPick:'admin',
   adminBanner:'admin', adminBannerStop:'admin', adminBanners:'admin',
-  chatSync:'player', flagPlace:'player', act:'player', ranking:'player', adminFlags:'admin', adminFlagResolve:'admin', worldPost:'player', worldGet:'player', worldThumb:'player', worldPhoto:'player', sightDelete:'player', recoverPlayer:'player', adminChat:'admin', adminEvents:'admin', adminPickupPoints:'admin', adminChatSetting:'admin', adminChatHide:'admin', adminSetAccess:'admin' };
+  chatSync:'player', flagPlace:'player', act:'player', ranking:'player', adminFlags:'admin', adminFlagResolve:'admin', worldPost:'player', worldGet:'player', worldThumb:'player', worldPhoto:'player', sightDelete:'player', galleryGet:'player', photoStar:'player', recoverPlayer:'player', adminChat:'admin', adminEvents:'admin', adminPickupPoints:'admin', adminChatSetting:'admin', adminChatHide:'admin', adminSetAccess:'admin' };
 
 function auth_(req, a){
   var need = ACTION_ROLE[a]; if(!need) throw new Error('unknown action');
@@ -510,7 +510,8 @@ var HANDLERS = {
     var w = findRow_('World','Id',id); if(!w || bool_(w.Hidden)) return {ok:true, thumb:'', gone:true};
     var r = findRow_('Thumbs','Id',id), pl = findRow_('Players','Code',w.PlayerCode), look = {};
     try{ look = JSON.parse(pl && pl.Extras || '{}').look || {}; }catch(e){}
-    return {ok:true, thumb: r ? String(r.Data) : '', nick:String(w.Nick||''), look:look, me:(req.player||{}).code===w.PlayerCode};
+    var st = galStars_()[id] || {n:0, by:{}};
+    return {ok:true, thumb: r ? String(r.Data) : '', nick:String(w.Nick||''), look:look, me:(req.player||{}).code===w.PlayerCode, stars:st.n, starred:!!st.by[(req.player||{}).code]};
   },
   chatSync: function(req){
     var p = req.player||{}; if(!validCode_(p.code)) throw new Error('bad player code');
@@ -818,7 +819,7 @@ var EUROPE_ = ['albania','andorra','austria','belarus','belgium','belgique','bos
 var CFGDEF_ = {'points.pickup':5,'points.discover':10,'points.deliverPerItem':0.2,'points.posterPerItem':20,'points.stickerPerItem':1,'points.deliveryPhoto':2,'points.discoverPhoto':2,'points.spottedPhoto':2,'points.rating':1,'points.flyerHotMultiplier':0.5,'points.route':15,
   'spotted.baseBerlin':5,'spotted.baseGermany':8,'spotted.baseEurope':12,'spotted.max':20,'spotted.maxDistanceKm':10000,'spotted.scalePerKm':0.0015,
   'pickup.flyers':30,'pickup.posters':6,'pickup.stickers':12,'pickup.expiryDays':15,'pickup.expiryPenalty':5,'regularity.days':3,'regularity.windowDays':7,'regularity.bonus':5,
-  'initialInventory.flyers':30,'initialInventory.posters':6,'initialInventory.stickers':12};
+  'points.photoStar':1,'photo.starCap':20,'points.photoWeek':20,'initialInventory.flyers':30,'initialInventory.posters':6,'initialInventory.stickers':12};
 var CFGMAP_ = null;
 function cfg_(k){
   if(!CFGMAP_){ CFGMAP_ = {}; try{ table_('Config').rows.forEach(function(r){ CFGMAP_[String(r.Key)] = r.Value; }); }catch(e){} }
@@ -1483,3 +1484,100 @@ HANDLERS.worldPhoto = function(req){
   var id = clean_(req.id,40), w = findRow_('World','Id',id); if(!w || bool_(w.Hidden)) return {ok:true, url:''};
   var r = findRow_('Photos','PhotoId','ph-'+id); return {ok:true, fileId: r ? String(r.FileId||'') : ''};
 };
+// ===================================================================
+// build 57: Sticker Gallery — every sticker photo, stars from other players, photo of the week
+// Stars live in World rows: Kind 'star', PlaceId = the sighting, PlayerCode = who gave it,
+// Hidden = star taken back, Rep = the finder was already paid for this star (paid once, never again).
+function galStars_(){
+  var o = {};
+  table_('World').rows.forEach(function(r){ if(r.Kind!=='star') return;
+    var x = o[r.PlaceId] || (o[r.PlaceId] = {n:0, by:{}, paid:0});
+    if(bool_(r.Rep)) x.paid++;
+    if(!bool_(r.Hidden)){ x.n++; x.by[r.PlayerCode] = 1; } });
+  return o;
+}
+function galLooks_(codes){
+  var want = {}, o = {}; codes.forEach(function(c){ want[c]=1; });
+  table_('Players').rows.forEach(function(r){ if(!want[r.Code]) return; var l = {};
+    try{ l = JSON.parse(r.Extras||'{}').look || {}; }catch(e){} o[r.Code] = l; });
+  return o;
+}
+function galItems_(rows, me, stars){
+  var looks = galLooks_(rows.map(function(r){ return r.PlayerCode; })), th = {};
+  table_('Thumbs').rows.forEach(function(r){ th[r.Id] = r.Data||1; });
+  return rows.map(function(r){ var s = stars[r.Id] || {n:0, by:{}};
+    return {id:String(r.Id), nick:String(r.Nick||'Courier'), pid:pid_(r.PlayerCode), look:looks[r.PlayerCode]||{}, text:String(r.Text||''), country:String(r.Country||''),
+      at:ms_(r.At), stars:s.n, starred:!!s.by[me], me:r.PlayerCode===me, thumb: th[r.Id]===1 ? '' : String(th[r.Id]||'')}; });
+}
+function galSights_(){
+  var th = {}; table_('Thumbs').rows.forEach(function(r){ th[r.Id] = 1; });
+  return table_('World').rows.filter(function(r){ return r.Kind==='sight' && !bool_(r.Hidden) && th[r.Id]; });
+}
+// Monday 00:00 in Berlin (winter time) of the week that holds ms
+function galWeek_(ms){ var d = new Date(ms + 3600000), day = (d.getUTCDay()+6) % 7;
+  return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()) - day*86400000 - 3600000; }
+function galCfgSet_(k, v, what){
+  var r = findRow_('Config','Key',k);
+  if(r) setCells_('Config', r._row, {Value:v}); else appendObj_('Config',{Key:k, Value:v, Unit:'', 'What it does':what});
+  if(CFGMAP_) CFGMAP_[k] = v;
+}
+function galGrant_(code, pts, type, note){
+  if(!pts) return; grantNow_(code, {Points:pts});
+  appendObj_('Grants',{GrantId:'G'+Date.now().toString(36)+Math.floor(Math.random()*100000).toString(36), PlayerCode:code, Type:type, Flyers:0, Posters:0, Stickers:0, Points:pts,
+    Note:note, By:'game', CreatedAt:now_(), Applied:false});
+}
+// Once a week (first request after Monday 00:00): the most starred photo of last week goes to the news, its finder gets a prize
+function photoWeek_(){
+  var now = Date.now(), wk = galWeek_(now), key = new Date(wk + 3600000).toISOString().slice(0,10);
+  var cur = findRow_('Config','Key','photo.week'); if(cur && String(cur.Value)===key) return;
+  galCfgSet_('photo.week', key, 'Week of the last "Sticker photo of the week" (set by the game)');
+  var from = wk - 7*86400000, stars = galStars_(), best = null, bn = 0;
+  galSights_().forEach(function(r){ var at = ms_(r.At); if(at<from || at>=wk) return; var n = (stars[r.Id]||{n:0}).n;
+    if(n>bn || (n===bn && best && at<ms_(best.At))){ if(n>0){ best = r; bn = n; } } });
+  if(!best) return;
+  galCfgSet_('photo.weekWinner', String(best.Id), 'Sticker photo of the week (set by the game)');
+  var t = findRow_('Thumbs','Id',best.Id), img = t && /^data:image\/jpeg;base64,/.test(String(t.Data||'')) ? String(t.Data) : (t ? 'thumb:'+best.Id : '');   // on Supabase the picture is filled in right after
+  NativeSQL.run('delete from "News" where "id" like $1', ['photo-week%']);
+  var place = [String(best.Text||''), String(best.Country||'')].filter(function(x){ return x; }).join(', ');
+  appendObj_('News',{id:'photo-week-'+key, title:'Sticker photo of the week', type:'photo of the week', active:true, updatedAt:now_(), image:img,
+    body:String(best.Nick||'A Lunito')+'’s sticker'+(place?' at '+place:'')+' got '+bn+' star'+(bn===1?'':'s')+'. See every photo in the Sticker Gallery.'});
+  bust_();
+  galGrant_(best.PlayerCode, cfg_('points.photoWeek'), 'photoweek', 'Your sticker photo is the photo of the week!');
+}
+HANDLERS.galleryGet = function(req){
+  var p = req.player||{}; if(!validCode_(p.code)) throw new Error('bad player code');
+  schema_(); photoWeek_();
+  var sort = req.sort==='new' || req.sort==='mine' ? req.sort : 'top', stars = galStars_();
+  var rows = galSights_();
+  if(sort==='mine') rows = rows.filter(function(r){ return r.PlayerCode===p.code; });
+  rows.sort(function(a,b){ if(sort==='top'){ var d = (stars[b.Id]||{n:0}).n - (stars[a.Id]||{n:0}).n; if(d) return d; } return ms_(b.At) - ms_(a.At); });
+  var start = Math.max(0, Math.floor(Number(req.offset)||0)), page = rows.slice(start, start+12);
+  var out = {ok:true, sort:sort, total:rows.length, next: start+12<rows.length ? start+12 : null, items: galItems_(page, p.code, stars), week:null, picks:[]};
+  if(!start){
+    var wid = String((findRow_('Config','Key','photo.weekWinner')||{}).Value||''), w = wid && findRow_('World','Id',wid);
+    if(w && !bool_(w.Hidden) && w.Kind==='sight') out.week = galItems_([w], p.code, stars)[0];
+    if(sort==='top'){ var pk = {}; table_('Photos').rows.forEach(function(r){ if(r.Pick==='yes') pk[String(r.PhotoId).replace(/^ph-/,'')] = 1; });
+      out.picks = galItems_(galSights_().filter(function(r){ return pk[r.Id]; }).slice(-8).reverse(), p.code, stars); }
+  }
+  return out;
+};
+HANDLERS.photoStar = function(req){
+  var p = req.player||{}; if(!validCode_(p.code)) throw new Error('bad player code');
+  var pr = findRow_('Players','Code',p.code); if(!pr) throw new Error('Unknown player');
+  var id = clean_(req.id,40), w = findRow_('World','Id',id);
+  if(!w || w.Kind!=='sight' || bool_(w.Hidden)) throw new Error('This photo is no longer here.');
+  if(w.PlayerCode===p.code) throw new Error('That is your own photo, Lunito!');
+  var mine = null; table_('World').rows.forEach(function(r){ if(r.Kind==='star' && r.PlaceId===id && r.PlayerCode===p.code) mine = r; });
+  var on = req.on!==false;
+  if(mine) setCells_('World', mine._row, {Hidden: !on});
+  else if(on){
+    var st = galStars_()[id] || {paid:0}, pay = st.paid < cfg_('photo.starCap');
+    appendObj_('World',{Id:'s'+Date.now().toString(36)+Math.floor(Math.random()*1296).toString(36), Kind:'star', PlaceId:id, Nick:clean_(pr.Name,40), PlayerCode:p.code, At:now_(), Hidden:false, Rep:pay});
+    if(pay) galGrant_(w.PlayerCode, cfg_('points.photoStar'), 'stars', 'A star for your sticker photo');
+  }
+  var s = galStars_()[id] || {n:0, by:{}};
+  return {ok:true, id:id, stars:s.n, starred:!!s.by[p.code]};
+};
+var _pullB57 = HANDLERS.pull;
+HANDLERS.pull = function(req){ try{ photoWeek_(); }catch(e){} return _pullB57(req); };
+
