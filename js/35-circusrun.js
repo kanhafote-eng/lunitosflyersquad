@@ -14,7 +14,7 @@ function writeSave(o){try{localStorage.setItem(saveKey(),JSON.stringify(o))}catc
 function rng(seed){let h=2166136261;for(const ch of String(seed))h=Math.imul(h^ch.charCodeAt(0),16777619);return()=>{h+=0x6D2B79F5;let t=h;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296}}
 MQRun.save={load:loadSave,write:writeSave,clear:()=>{try{localStorage.removeItem(saveKey())}catch(e){}}};
 (window.mqArcadeGames||(window.mqArcadeGames={})).run={name:'Cosmic Circus Run',color:'#FF8FD1',blurb:'Run through the space circus, swing, bounce and free the Lunitos.',
-how:'Your Lunito runs by itself. Tap to jump (hold for higher), hold ⤓ to duck. On a trapeze, tap when it glows green to fly to the next one. Best played sideways.',
+how:'One finger: your Lunito runs by itself, tap anywhere to jump (hold for higher). On a trapeze, tap when the bar glows green. Best played sideways.',
 levelsLabel:'Where to start',levelsNoSave:true,levelDefault:'continue',
 levels(){const sv=loadSave();if(!sv||(!sv.cp&&!sv.si))return null;const S=(sv.sid&&SCENES.find(x=>x.id===sv.sid))||SCENES[sv.si%Math.max(1,SCENES.length)];return[{id:'continue',label:'Continue · '+(S?S.name:'')+(sv.cp?' ✦'+sv.cp:'')},{id:'new',label:'Start over'}]},
 start(api){
@@ -62,9 +62,7 @@ start(api){
     world=world.filter(e=>!(e.t==='proj'&&Math.abs(e.x-P.x)<8));flash=Math.max(flash,.25)}
   function pitFall(){if(P.dead||over)return;P.dead=.75;P.vx=0;P.swing=null;P.fly=null;lives--;flash=.45;shake=api.reduce?0:6;api.tone(130,.3,.06);hud();if(lives<=0)finish()}
   /* ---------- controls: the Lunito runs by itself; tap (or ⤒) to jump, hold ⤓ to duck; space / ↓ on a keyboard ---------- */
-  const pad=document.createElement('div');pad.className='mq35-pad';
-  pad.innerHTML='<button type="button" class="mq35-b" data-k="d" aria-label="Duck">⤓</button><span></span><button type="button" class="mq35-b mq35-j" data-k="j" aria-label="Jump">⤒</button>';
-  cv.parentNode.appendChild(pad);
+  const pad=document.createElement('div');pad.hidden=true;                      // one finger: no buttons, the whole screen jumps
   const held=new Map();
   /* trapezes: they swing in a steady rhythm; tap while the bar glows green and the Lunito flies to the next one by itself */
   const swingA=()=>{const s=P.swing;return s?SW_A*Math.sin(SW_W*(t-s.t0)):0};
@@ -85,7 +83,7 @@ start(api){
   function bDown(e){const b=e.target.closest('[data-k]');if(!b)return;e.preventDefault();try{b.setPointerCapture(e.pointerId)}catch(x){}held.set(e.pointerId,b.dataset.k);b.classList.add('on');const k=b.dataset.k;if(k==='j')jumpDown();else P.duck=true}
   function bUp(e){const k=held.get(e.pointerId);if(!k)return;held.delete(e.pointerId);const b=pad.querySelector('[data-k="'+k+'"]');if(b)b.classList.remove('on');if(k==='j')jumpUp();else if(![...held.values()].includes(k))P.duck=false}
   pad.addEventListener('pointerdown',bDown);pad.addEventListener('pointerup',bUp);pad.addEventListener('pointercancel',bUp);pad.addEventListener('contextmenu',e=>e.preventDefault());
-  const cvDown=e=>{e.preventDefault();jumpDown()},cvUp=()=>jumpUp();cv.addEventListener('pointerdown',cvDown);cv.addEventListener('pointerup',cvUp);cv.addEventListener('pointercancel',cvUp);
+  const cvDown=e=>{e.preventDefault();try{cv.setPointerCapture(e.pointerId)}catch(x){}jumpDown()},cvUp=()=>jumpUp();cv.addEventListener('pointerdown',cvDown);cv.addEventListener('pointerup',cvUp);cv.addEventListener('pointercancel',cvUp);
   const kd=e=>{if(e.code==='ArrowDown'||e.code==='KeyS'){P.duck=true;e.preventDefault()}else if(e.code==='Space'||e.code==='ArrowUp'||e.code==='KeyW'){e.preventDefault();if(!e.repeat)jumpDown()}};
   const ku=e=>{if(e.code==='ArrowDown'||e.code==='KeyS')P.duck=false;else if(e.code==='Space'||e.code==='ArrowUp'||e.code==='KeyW')jumpUp()};
   addEventListener('keydown',kd);addEventListener('keyup',ku);
@@ -137,7 +135,7 @@ start(api){
     world=world.filter(e=>!e.dead);
     for(const e of world){if(!e.vill||!e.alive)continue;const V=MQRun.villains[e.t],hw=(V.w||.9)/2,top=(e.y||0)+(V.h||1.8);
       if(P.fly)continue;
-      if(Math.abs(P.x-e.x)<hw+PW/2&&P.y<top&&P.y+ph()>(e.y||0)){if(P.vy<0&&P.y>top-.6){e.alive=false;e.fall=1;P.vy=12;pts(3,e.x,top,'#FF6B6B');api.tone(220,.1,.05);banner={txt:V.name+' out of the ring! +3',t:1.2}}else hit()}
+      if(Math.abs(P.x-e.x)<hw+PW/2&&P.y<top&&P.y+ph()>(e.y||0)){if(P.vy<0&&P.y>top-.6&&V.tough){P.vy=13;P.y=top;api.tone(180,.08,.04);if(!e.told){e.told=1;banner={txt:V.name+' can’t be knocked out: jump over!',t:1.4}}}else if(P.vy<0&&P.y>top-.6){e.alive=false;e.fall=1;P.vy=12;pts(3,e.x,top,'#FF6B6B');api.tone(220,.1,.05);banner={txt:V.name+' out of the ring! +3',t:1.2}}else hit()}
       if(e.zone){const z=e.zone();if(z&&P.x+PW/2>z[0]&&P.x-PW/2<z[1]&&P.y<z[3]&&P.y+ph()>z[2])hit()}}
     parts.forEach(p=>{p.l-=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy-=12*dt});parts=parts.filter(p=>p.l>0);
     if(banner){banner.t-=dt;if(banner.t<=0)banner=null}
@@ -175,8 +173,7 @@ start(api){
     if(!(P.inv>0&&!P.dead&&Math.floor(t*12)%2)){const img=api.lunito,s=T*1.35,x=sx(P.x),y=sy(P.y);if(img&&img.complete&&img.naturalWidth){ctx.save();ctx.translate(x,y);const r=P.dead?P.spin:P.swing?-swingA()*.7:(!P.on?Math.max(-.3,Math.min(.3,-P.vy*.02)):Math.sin(t*16)*.05);ctx.rotate(r);if(P.face<0&&!P.swing)ctx.scale(-1,1);if(P.duck&&P.on)ctx.scale(1.15,.6);ctx.drawImage(img,-s/2,-s*.98,s,s);ctx.restore()}}
     parts.forEach(p=>{ctx.globalAlpha=Math.max(0,p.l/.6);ctx.fillStyle=p.c;ctx.fillRect(sx(p.x)-2,sy(p.y)-2,4,4)});ctx.globalAlpha=1;
     if(banner){ctx.save();ctx.font=`800 ${Math.round(T*.32)}px system-ui,sans-serif`;ctx.textAlign='center';ctx.fillStyle='#FFD666';ctx.shadowColor='#000';ctx.shadowBlur=6;ctx.fillText(banner.txt,W/2,H*.3);ctx.restore()}
-    if(t<3&&!api.reduce){ctx.save();ctx.globalAlpha=Math.max(0,1-t/3);ctx.font=`700 ${Math.round(T*.3)}px system-ui,sans-serif`;ctx.textAlign='center';ctx.fillStyle='#fff';ctx.fillText('Tap to jump · hold ⤓ to duck',W/2,H*.42);ctx.restore()}
-    if(P.swing){const go=swingGood();ctx.save();ctx.font=`900 ${Math.round(T*.42)}px system-ui,sans-serif`;ctx.textAlign='center';ctx.fillStyle=go?'#7CFF6B':'rgba(255,255,255,.55)';ctx.shadowColor='#000';ctx.shadowBlur=6;ctx.fillText(go?'TAP NOW!':'wait for green…',W/2,H*.2);ctx.restore()}
+    if(t<3&&!api.reduce){ctx.save();ctx.globalAlpha=Math.max(0,1-t/3);ctx.font=`700 ${Math.round(T*.3)}px system-ui,sans-serif`;ctx.textAlign='center';ctx.fillStyle='#fff';ctx.fillText('Tap anywhere to jump · hold for higher',W/2,H*.42);ctx.restore()}
     if(flash){ctx.fillStyle=`rgba(255,59,92,${flash*.55})`;ctx.fillRect(0,0,W,H)}ctx.restore()}
   hud();
   const lv=api.level&&api.level.id,sv=loadSave();
