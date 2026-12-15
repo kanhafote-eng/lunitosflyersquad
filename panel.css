@@ -107,3 +107,12 @@ td input,td select{min-height:34px;padding:4px 8px;width:100%}
 @media(min-width:700px){.phgrid{grid-template-columns:repeat(4,minmax(0,1fr))}}
 /* build 47: Health page */
 .mq-health{border-left:6px solid var(--g)}.mq-health.warn{border-left-color:#FFD21F}.mq-health.bad{border-left-color:var(--p)}.mq-health ul{margin:8px 0 0;padding-left:4px;list-style:none}.mq-health li{margin:4px 0}
+/* build 53: Game menu page */
+.mgroups{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
+.mgroup{border:1px solid rgba(53,199,255,.35);border-radius:14px;padding:10px;background:rgba(255,255,255,.03)}
+.mghead{display:flex;align-items:center;gap:8px;margin-bottom:6px}.mghead span{font-size:12px;opacity:.7;white-space:nowrap}.mghead input{flex:1;font-weight:800}
+.mrow{display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:center;padding:8px 0;border-top:1px solid rgba(255,255,255,.08)}
+.mmove{display:grid;gap:4px}.mtx input{width:100%;margin:4px 0;font-size:13px}.mtx small{opacity:.75;font-size:11.5px}
+.mbar{height:6px;border-radius:3px;background:rgba(255,255,255,.08);overflow:hidden}.mbar span{display:block;height:100%;background:#7CFF6B}
+.mside{display:grid;gap:4px;justify-items:end}.mact{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
+.mtx b{display:block}

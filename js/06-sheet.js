@@ -10,7 +10,7 @@ new MutationObserver(()=>{const t=document.getElementById('admin-toggle');if(t){
 
 function setPath(root,key,val){const p=key.split('.');let o=root;for(let i=0;i<p.length-1;i++){if(o[p[i]]==null||typeof o[p[i]]!=='object')return;o=o[p[i]]}if(p.length>1&&!(p[p.length-1] in o))return;o[p[p.length-1]]=val}
 let applied=false;
-function applyRemote(r){
+function applyRemote(r){try{const m=(r.config||[]).find(x=>x.Key==='menu.layout');window.mqMenuLayout=m&&m.Value?JSON.parse(m.Value):null}catch(e){window.mqMenuLayout=null}
   if(!r||!r.ok)return;
   try{if(window.mqSetPickupPoints)mqSetPickupPoints(r.pickuppoints)}catch(e){}
   try{window.mqChatEnabled=r.chatEnabled===true;if(Array.isArray(r.banners)){window.mqBanners=r.banners.map(x=>({id:String(x.id),emoji:String(x.emoji||'📣'),text:String(x.text||''),endsAt:Number(x.endsAt)||0,startsAt:Number(x.startsAt)||0}));if(window.mqBannersToNews)mqBannersToNews()}setTimeout(()=>{try{if(window.mqDrawBanner)mqDrawBanner();if(window.mqPaintChat)mqPaintChat()}catch(e){}},50)}catch(e){}

@@ -1,5 +1,5 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>MondQuest · Admin</title><link rel="stylesheet" href="panel.css"></head><body>
-<script src="config.js"></script><script src="js/api.js"></script><script src="js/shell.js"></script><script src="vendor/qr/jsQR.js"></script><script src="js/qrscan.js"></script><script src="js/qrpanel.js"></script><script>
+<script src="config.js"></script><script src="js/menu-items.js"></script><script src="js/api.js"></script><script src="js/shell.js"></script><script src="vendor/qr/jsQR.js"></script><script src="js/qrscan.js"></script><script src="js/qrpanel.js"></script><script>
 let D=null,tab='dashboard',pFilter='',pSearch='';
 const NAV=[
  {id:'dashboard',label:'Overview',icon:'dash',group:''},
@@ -20,9 +20,10 @@ const NAV=[
  {id:'PickupPoints',label:'Pickup points',icon:'pin',group:'Content'},
  {id:'Shows',label:'Shows',icon:'star',group:'Content'},
  {id:'PickupQR',label:'Pickup QR',icon:'box',group:'Content'},
+ {id:'Menu',label:'Game menu',icon:'list',group:'Content'},
  {id:'Banners',label:'Announcements',icon:'mega',group:'Content'},
  {id:'Photos',label:'Photos',icon:'photo',group:'Content'}];
-const SUB={Health:'Is the game working? Problems from players’ phones and from the server, last 30 days.',PickupQR:'Printable QR codes players scan themselves to pick up material.',Shows:'The next Zirkus Mond shows, read from zirkusmond.de every hour.',PickupPoints:'Where players can collect flyers. Zirkus Mond HQ is always the biggest pin.',dashboard:'How the game is going right now.',Players:'Find, edit, block or remove players.',Chat:'Moon chat settings and latest messages.',Flags:'Places that players reported.',Pickups:'Material requests waiting for approval.',Log:'The latest things players did.',Rewards:'Prizes players can ask for.',Cosmetics:'Outfits players can buy or find in chests.',Gadgets:'Gadgets crafted with minerals.',Config:'Points and rules. Change only the Value column.',Combos:'Bonus points for milestones.',Ranks:'Ranks and the Mondinos needed.',Places:'Where flyers can be left. New places show up here to check.',News:'News shown to players.',Banners:'Announcements on every player’s main screen.',Photos:'Sticker photos players shared, and the space they use.'};
+const SUB={Menu:'Order, groups and visibility of the buttons in the game’s Moon menu. Players get the change within a minute.',Health:'Is the game working? Problems from players’ phones and from the server, last 30 days.',PickupQR:'Printable QR codes players scan themselves to pick up material.',Shows:'The next Zirkus Mond shows, read from zirkusmond.de every hour.',PickupPoints:'Where players can collect flyers. Zirkus Mond HQ is always the biggest pin.',dashboard:'How the game is going right now.',Players:'Find, edit, block or remove players.',Chat:'Moon chat settings and latest messages.',Flags:'Places that players reported.',Pickups:'Material requests waiting for approval.',Log:'The latest things players did.',Rewards:'Prizes players can ask for.',Cosmetics:'Outfits players can buy or find in chests.',Gadgets:'Gadgets crafted with minerals.',Config:'Points and rules. Change only the Value column.',Combos:'Bonus points for milestones.',Ranks:'Ranks and the Mondinos needed.',Places:'Where flyers can be left. New places show up here to check.',News:'News shown to players.',Banners:'Announcements on every player’s main screen.',Photos:'Sticker photos players shared, and the space they use.'};
 const nf=n=>Number(n||0).toLocaleString('en-GB');
 const fmtB=b=>{b=Number(b)||0;return b<1024?b+' B':b<1048576?(b/1024).toFixed(0)+' KB':b<1073741824?(b/1048576).toFixed(1)+' MB':(b/1073741824).toFixed(2)+' GB'};
 const ago=v=>{const t=new Date(v).getTime();if(!t)return'–';const m=Math.round((Date.now()-t)/60000);return m<2?'just now':m<60?m+' min ago':m<1440?Math.round(m/60)+' h ago':Math.round(m/1440)+' d ago'};
@@ -43,9 +44,37 @@ function boot(){
  Shell.mount({title:'Admin',items:NAV,onSignOut:()=>{Api.clear();login()},
   onReload:async()=>{try{await load();render();toast('Reloaded')}catch(x){toast(x.message,1)}},
   onSelect:(id,pg,it)=>{tab=id;pg.innerHTML=`<div class="page-head"><div><h1>${esc(it.label)}</h1><p class="sub">${esc(SUB[id]||'')}</p></div></div><div id="body"></div>`;badges();
-   const V={Health:healthView,dashboard:dashboard,Players:players,Pickups:pickupsView,Log:logView,Photos:photosView,Banners:bannersView,PickupPoints:pointsView,Shows:showsView,PickupQR:()=>QrPanel.view($('#body')),Chat:chatView,Flags:flagsView};
+   const V={Menu:menuView,Health:healthView,dashboard:dashboard,Players:players,Pickups:pickupsView,Log:logView,Photos:photosView,Banners:bannersView,PickupPoints:pointsView,Shows:showsView,PickupQR:()=>QrPanel.view($('#body')),Chat:chatView,Flags:flagsView};
    (V[id]||editor)()}});
  Shell.start()}
+
+/* ---------- game menu: order, groups, hidden buttons, the small line under each (config menu.layout) ---------- */
+let ML=null,MT={},MDirty=false;
+function mlDefault(){const M=MQ_MENU;return {groups:M.groups.map((n,g)=>({name:n,items:M.items.filter(i=>i.g===g).map(i=>i.id)})),hidden:[],subs:{}}}
+function mlFull(L){const G=MQ_MENU.apply(L);const hidden=(L&&L.hidden||[]).filter(id=>MQ_MENU.items.some(i=>i.id===id));
+  const names=(L&&L.groups||[]).map(g=>g.name);return {groups:(L&&L.groups&&L.groups.length?L.groups.slice(0,4).map(g=>({name:g.name,items:[]})):MQ_MENU.groups.map(n=>({name:n,items:[]}))).map(g=>{const f=G.find(x=>x.name===g.name);return {name:g.name,items:f?f.items.map(i=>i.id):[]}}),hidden,subs:Object.assign({},L&&L.subs||{})}}
+async function menuView(){const b=$('#body');if(!ML){b.innerHTML='<div class="card"><p>Loading…</p></div>';try{const r=await Api.call('adminMenu');ML=mlFull(r.layout);MT=r.taps||{}}catch(e){b.innerHTML=`<div class="card"><p class="warn">${esc(e.message)}</p></div>`;return}}
+ const I={};MQ_MENU.items.forEach(i=>I[i.id]=i);const max=Math.max(1,...Object.values(MT));
+ const row=(id,gi,k,n)=>{const it=I[id];const t=MT[id]||0;return `<div class="mrow"><div class="mmove"><button class="alt sm" data-up="${gi}:${k}" ${k?'':'disabled'} aria-label="Up">▲</button><button class="alt sm" data-down="${gi}:${k}" ${k<n-1?'':'disabled'} aria-label="Down">▼</button></div>
+   <div class="mtx"><b>${esc(it.title)}</b><input data-sub="${id}" value="${esc(ML.subs[id]||it.sub)}" maxlength="60" aria-label="Small line under ${esc(it.title)}"><div class="mbar"><span style="width:${Math.round(t/max*100)}%"></span></div><small>${nf(t)} taps in 7 days</small></div>
+   <div class="mside"><select data-move="${gi}:${k}" aria-label="Group">${ML.groups.map((g,j)=>`<option value="${j}" ${j===gi?'selected':''}>${esc(g.name)}</option>`).join('')}</select><button class="alt sm" data-hide="${gi}:${k}">Hide</button></div></div>`};
+ b.innerHTML=`<div class="card"><h2>Moon menu</h2><p class="sub">Use ▲ ▼ to change the order, the list to move a button to another page, and Hide for buttons nobody uses. The bars show how often players tapped each button in the last 7 days.</p>
+  <div class="mgroups">${ML.groups.map((g,gi)=>`<div class="mgroup"><div class="mghead"><span>Page ${gi+1}</span><input data-gname="${gi}" value="${esc(g.name)}" maxlength="30" aria-label="Page name"></div>${g.items.map((id,k)=>row(id,gi,k,g.items.length)).join('')||'<p class="sub">Empty page: it will not be shown.</p>'}</div>`).join('')}</div>
+  ${ML.groups.length<4?'<p><button class="alt" data-addg>+ Add a page</button></p>':''}
+  ${ML.hidden.length?`<h2>Hidden</h2>${ML.hidden.map(id=>`<div class="mrow"><div class="mtx"><b>${esc(I[id].title)}</b><small>${nf(MT[id]||0)} taps in 7 days</small></div><div class="mside"><button class="alt sm" data-show="${id}">Show</button></div></div>`).join('')}`:''}
+  <div class="mact"><button class="good" data-msave ${MDirty?'':'disabled'}>Save menu</button><button class="alt" data-mreset>Restore default</button></div></div>`;
+ const mark=()=>{MDirty=true;menuView()},pos=s=>s.split(':').map(Number);
+ b.querySelectorAll('[data-up]').forEach(x=>x.onclick=()=>{const [g,k]=pos(x.dataset.up),a=ML.groups[g].items;[a[k-1],a[k]]=[a[k],a[k-1]];mark()});
+ b.querySelectorAll('[data-down]').forEach(x=>x.onclick=()=>{const [g,k]=pos(x.dataset.down),a=ML.groups[g].items;[a[k+1],a[k]]=[a[k],a[k+1]];mark()});
+ b.querySelectorAll('[data-move]').forEach(x=>x.onchange=()=>{const [g,k]=pos(x.dataset.move),id=ML.groups[g].items.splice(k,1)[0];ML.groups[+x.value].items.push(id);mark()});
+ b.querySelectorAll('[data-hide]').forEach(x=>x.onclick=()=>{const [g,k]=pos(x.dataset.hide);ML.hidden.push(ML.groups[g].items.splice(k,1)[0]);mark()});
+ b.querySelectorAll('[data-show]').forEach(x=>x.onclick=()=>{const id=x.dataset.show;ML.hidden=ML.hidden.filter(h=>h!==id);ML.groups[Math.min(I[id].g,ML.groups.length-1)].items.push(id);mark()});
+ b.querySelectorAll('[data-sub]').forEach(x=>x.oninput=()=>{const id=x.dataset.sub;if(x.value.trim()&&x.value.trim()!==I[id].sub)ML.subs[id]=x.value.trim();else delete ML.subs[id];MDirty=true;b.querySelector('[data-msave]').disabled=false});
+ b.querySelectorAll('[data-gname]').forEach(x=>x.oninput=()=>{ML.groups[+x.dataset.gname].name=x.value.trim()||'Menu';MDirty=true;b.querySelector('[data-msave]').disabled=false});
+ const ag=b.querySelector('[data-addg]');if(ag)ag.onclick=()=>{ML.groups.push({name:'More',items:[]});mark()};
+ b.querySelector('[data-msave]').onclick=async()=>{try{const r=await Api.call('adminMenuSave',{layout:ML});ML=mlFull(r.layout);MDirty=false;toast('Menu saved: players get it within a minute');menuView()}catch(e){toast(e.message,1)}};
+ b.querySelector('[data-mreset]').onclick=async()=>{if(!confirm('Go back to the default menu?'))return;try{await Api.call('adminMenuSave',{layout:null});ML=mlDefault();MDirty=false;toast('Default menu restored');menuView()}catch(e){toast(e.message,1)}};
+}
 
 /* ---------- health / diagnostics ---------- */
 const KIND={server:['Server crash','p'],js:['Code error','p'],api:['Server answer','o'],net:['Connection','o'],slow:['Slow answer','o'],geo:['Location','b'],map:['Map','b'],ui:['Message seen','y'],photo:['Photo','y'],form:['Form','y'],game:['Mini game','y']};

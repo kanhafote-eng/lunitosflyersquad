@@ -1,29 +1,11 @@
 /* MondQuest · the Moon menu, rebuilt: every button says what you DO. Three groups, glass look, one tap to the action. */
 (function(){'use strict';
-const T=(ic,title,sub,attrs)=>({ic,title,sub,attrs});
-const GROUPS=[
- ['Play',[
-  T('tent','Pick up Material','Grab your material','data-view="pickup"'),
-  T('flyer','Drop off Flyers','Leave them at a place','data-action="mission" data-kind="drop"'),
-  T('poster','Put up Poster','Hang one up','data-action="mission" data-kind="poster"'),
-  T('sticker','Stick Stickers','Place them around town','data-action="mission" data-kind="stickers"'),
-  T('scope','Find a Sticker','Spotted one? Share it','data-action="mission" data-kind="spotted"'),
-  T('pin','Add New Location','Suggest a new spot','data-action="mission" data-kind="discover"')]],
- ['Explore',[
-  T('tent','Mond Mini Land','Run your own little circus','data-view="mini"'),
-  T('star','Missions','Today’s goals and rewards','data-view="missions"'),
-  T('globe','Places & Route','Stops &amp; adventures','data-view="places"'),
-  T('trophy','Ranking','Top couriers','data-view="ranking"'),
-  T('user','Online Players','See who’s out now','data-view="players"'),
-  T('bell','Activity','What others did lately','data-view="announcements"')]],
- ['My stuff',[
-  T('container','Cargo','Bag, outfits, gadgets','data-view="shop"'),
-  T('mask','Profile','Your Lunito &amp; stats','data-view="courier"'),
-  T('gear','Settings','Map, privacy, how to play','data-view="settings"')]]];
-const tile=t=>`<button type="button" class="button mq25-tile" ${t.attrs}><span class="mq25-ic">${window.mqIcon?mqIcon(t.ic,'menu-ic'):''}</span><span class="mq25-tx"><b>${t.title}</b><small>${t.sub}</small></span></button>`;
-function html(){const n=GROUPS.length;return `<div class="mq25-menu" role="menu" aria-label="Moon menu"><div class="mq12-pager">`
-  +GROUPS.map(([h,l])=>`<div class="mq12-page"><h3 class="mq25-h">${h}</h3>${l.map(tile).join('')}</div>`).join('')+'</div>'
-  +`<div class="mq12-dots">${GROUPS.map((g,i)=>`<button type="button" class="mq12-dot${i?'':' on'}" data-mq12="${i}" aria-label="${g[0]} (page ${i+1} of ${n})"></button>`).join('')}</div></div>`}
+/* the buttons and their order come from js/menu-items.js, rearranged in Admin > Menu (config key menu.layout) */
+const tile=t=>`<button type="button" class="button mq25-tile" data-mq-id="${t.id}" ${t.attrs}><span class="mq25-ic">${window.mqIcon?mqIcon(t.ic,'menu-ic'):''}</span><span class="mq25-tx"><b>${esc(t.title)}</b><small>${esc(t.sub)}</small></span></button>`;
+function html(){const GROUPS=MQ_MENU.apply(window.mqMenuLayout||null).map(g=>[g.name,g.items]);const n=GROUPS.length;return `<div class="mq25-menu" role="menu" aria-label="Moon menu"><div class="mq12-pager">`
+  +GROUPS.map(([h,l])=>`<div class="mq12-page"><h3 class="mq25-h">${esc(h)}</h3>${l.map(tile).join('')}</div>`).join('')+'</div>'
+  +`<div class="mq12-dots">${GROUPS.map((g,i)=>`<button type="button" class="mq12-dot${i?'':' on'}" data-mq12="${i}" aria-label="${esc(g[0])} (page ${i+1} of ${n})"></button>`).join('')}</div></div>`}
+document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('.mq25-tile[data-mq-id]');if(t)try{window.mqDiag&&mqDiag('tap',t.dataset.mqId,'menu')}catch(x){}},true);
 const _more=more;
 more=function(){const r=_more.apply(this,arguments);
   try{const sc=document.querySelector('.lunar-sheet-scroll');if(sc){sc.innerHTML=html();
