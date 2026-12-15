@@ -91,11 +91,11 @@ function doPost(e){
 
 var ACTION_ROLE = { sync:'player', pull:'player',
   staffLookup:'staff', staffQr:'staff', qrClaim:'player', arcadeStart:'player', arcadeEnd:'player', arcadeTop:'player', arcadeInfo:'player', adminMenu:'admin', adminMenuSave:'admin', passStart:'player', passJoin:'player', passBeat:'player', miniLoad:'player', miniBuy:'player', miniProgram:'player', miniRehearse:'player', miniPrice:'player', miniBuild:'player', miniPath:'player', miniDemolish:'player', miniBuyLot:'player', miniCut:'player', miniClear:'player', adminDiag:'admin', adminDiagClear:'admin', staffGrant:'staff', staffRedemptions:'staff', staffHandle:'staff',
-  adminGet:'admin', adminSave:'admin', adminPlayers:'admin', adminSetTrust:'admin', adminReviewPlace:'admin', adminGrant:'admin', adminLog:'admin', adminStats:'admin', adminPlayerSave:'admin', adminPlayerDelete:'admin', adminPhotoDelete:'admin',
+  adminGet:'admin', adminSave:'admin', adminPlayers:'admin', adminSetTrust:'admin', adminReviewPlace:'admin', adminGrant:'admin', adminLog:'admin', adminStats:'admin', adminPlayerSave:'admin', adminPlayerDelete:'admin', adminPhotoDelete:'admin', adminSightOrphans:'admin', adminSightDelete:'admin',
   presenceSync:'player', placeEdit:'player', playerRestore:'player', staffPickups:'staff', staffPickupHandle:'staff', adminImportPlaces:'admin',
   photoUpload:'player', staffSetAge:'staff', adminPhotos:'admin', adminPhotoPick:'admin',
   adminBanner:'admin', adminBannerStop:'admin', adminBanners:'admin',
-  chatSync:'player', flagPlace:'player', act:'player', ranking:'player', adminFlags:'admin', adminFlagResolve:'admin', worldPost:'player', worldGet:'player', worldThumb:'player', recoverPlayer:'player', adminChat:'admin', adminEvents:'admin', adminPickupPoints:'admin', adminChatSetting:'admin', adminChatHide:'admin', adminSetAccess:'admin' };
+  chatSync:'player', flagPlace:'player', act:'player', ranking:'player', adminFlags:'admin', adminFlagResolve:'admin', worldPost:'player', worldGet:'player', worldThumb:'player', worldPhoto:'player', sightDelete:'player', recoverPlayer:'player', adminChat:'admin', adminEvents:'admin', adminPickupPoints:'admin', adminChatSetting:'admin', adminChatHide:'admin', adminSetAccess:'admin' };
 
 function auth_(req, a){
   var need = ACTION_ROLE[a]; if(!need) throw new Error('unknown action');
@@ -460,11 +460,12 @@ var HANDLERS = {
     schema_();
     var today = now_().slice(0,10), mine = table_('World').rows.filter(function(r){ return r.PlayerCode===p.code; });
     var todayN = mine.filter(function(r){ return String(r.At).slice(0,10)===today; }).length;
-    var seen = {}; mine.forEach(function(r){ seen[r.Id]=1; });
+    var seen = {}; mine.forEach(function(r){ seen[r.Id] = bool_(r.Hidden) ? 2 : 1; });
     var nick = clean_(pr.Name||p.name,40), n = 0;
     (req.items||[]).slice(0,10).forEach(function(it){
       // build 15: drops and sightings are recorded by the server itself (act); this only adds a missing photo to my own sighting
       var id = clean_(it.id,40); if(!id || it.kind!=='sight') return;
+      if(seen[id]===2) return;   // removed: never bring its small photo back
       if(seen[id]){ var th0 = String(it.thumb||''); if(/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(th0) && th0.length<=30000 && !findRow_('Thumbs','Id',id)) appendObj_('Thumbs',{Id:id,Data:th0}); return; }
       return;
       var at = Number(it.at); if(!isFinite(at) || at<Date.now()-8*86400000 || at>Date.now()+3600000) at = Date.now();
@@ -501,13 +502,15 @@ var HANDLERS = {
       }
     });
     drops.sort(function(a,b){return b.at-a.at}); sights.sort(function(a,b){return b.at-a.at});
-    return {ok:true, drops:drops.slice(0,400), sights:sights.slice(0,300), ratings:ratings, mine:mine};
+    var gone = table_('World').rows.filter(function(r){ return r.Kind==='sight' && r.PlayerCode===p.code && bool_(r.Hidden); }).map(function(r){ return String(r.Id); }).slice(-100);
+    return {ok:true, drops:drops.slice(0,400), sights:sights.slice(0,300), ratings:ratings, mine:mine, gone:gone};
   },
   worldThumb: function(req){
     var id = clean_(req.id,40); if(!id) throw new Error('missing id');
-    var w = findRow_('World','Id',id); if(!w || bool_(w.Hidden)) return {ok:true, thumb:''};
-    var r = findRow_('Thumbs','Id',id);
-    return {ok:true, thumb: r ? String(r.Data) : ''};
+    var w = findRow_('World','Id',id); if(!w || bool_(w.Hidden)) return {ok:true, thumb:'', gone:true};
+    var r = findRow_('Thumbs','Id',id), pl = findRow_('Players','Code',w.PlayerCode), look = {};
+    try{ look = JSON.parse(pl && pl.Extras || '{}').look || {}; }catch(e){}
+    return {ok:true, thumb: r ? String(r.Data) : '', nick:String(w.Nick||''), look:look, me:(req.player||{}).code===w.PlayerCode};
   },
   chatSync: function(req){
     var p = req.player||{}; if(!validCode_(p.code)) throw new Error('bad player code');
@@ -1445,9 +1448,38 @@ HANDLERS.adminPlayerDelete = function(req){
   return {ok:true, blocked: req.block!==false};
 };
 
+// build 56: one place that removes a sighting everywhere: the map spot, its small photo, the full photo and its file
+function sightRemove_(worldId){
+  var w = findRow_('World','Id',worldId); if(w) setCells_('World', w._row, {Hidden:true});
+  NativeSQL.run('delete from "Thumbs" where "Id"=$1', [worldId]);
+  var r = findRow_('Photos','PhotoId','ph-'+worldId);
+  if(r){ try{ if(r.FileId) DriveApp.getFileById(r.FileId).setTrashed(true); }catch(e){} NativeSQL.run('delete from "Photos" where "PhotoId"=$1', [r.PhotoId]); }
+  CacheService.getScriptCache().remove('rank');
+}
 HANDLERS.adminPhotoDelete = function(req){
-  var r = findRow_('Photos','PhotoId',clean_(req.id,40)); if(!r) throw new Error('Photo not found');
-  if(r.FileId) DriveApp.getFileById(r.FileId).setTrashed(true);
-  NativeSQL.run('delete from "Photos" where "PhotoId"=$1', [r.PhotoId]);
+  var id = clean_(req.id,40), r = findRow_('Photos','PhotoId',id); if(!r) throw new Error('Photo not found');
+  if(/^ph-/.test(id)) sightRemove_(id.slice(3));                       // the sighting on the map goes too
+  else { if(r.FileId) DriveApp.getFileById(r.FileId).setTrashed(true); NativeSQL.run('delete from "Photos" where "PhotoId"=$1', [r.PhotoId]); }
   return {ok:true};
+};
+// build 56: small photos still on the map whose full photo was deleted before (or never arrived)
+HANDLERS.adminSightOrphans = function(){
+  var have = {}; table_('Photos').rows.forEach(function(r){ have[r.PhotoId]=1; });
+  var th = {}; table_('Thumbs').rows.forEach(function(r){ th[r.Id]=r.Data||1; });   // on Supabase the picture itself is added afterwards
+  var items = table_('World').rows.filter(function(r){ return r.Kind==='sight' && !bool_(r.Hidden) && th[r.Id] && !have['ph-'+r.Id]; })
+    .slice(-40).reverse().map(function(r){ return {id:String(r.Id), nick:String(r.Nick||''), text:String(r.Text||''), at:ms_(r.At), thumb:th[r.Id]===1?'':String(th[r.Id])}; });
+  return {ok:true, items:items};
+};
+HANDLERS.adminSightDelete = function(req){ var id = clean_(req.id,40); if(!findRow_('World','Id',id)) throw new Error('Not found'); sightRemove_(id); return {ok:true}; };
+// build 56: the player who found a sticker can remove their own sighting and its photo
+HANDLERS.sightDelete = function(req){
+  var p = req.player||{}; if(!validCode_(p.code)) throw new Error('bad player code');
+  var id = clean_(req.id,40), w = findRow_('World','Id',id); if(!w || w.Kind!=='sight') return {ok:true, gone:true};
+  if(w.PlayerCode!==p.code) throw new Error('Only who found it can remove it.');
+  sightRemove_(id); return {ok:true};
+};
+// the full photo of a sighting, for the big view (the Edge Function turns fileId into a short-lived link)
+HANDLERS.worldPhoto = function(req){
+  var id = clean_(req.id,40), w = findRow_('World','Id',id); if(!w || bool_(w.Hidden)) return {ok:true, url:''};
+  var r = findRow_('Photos','PhotoId','ph-'+id); return {ok:true, fileId: r ? String(r.FileId||'') : ''};
 };
