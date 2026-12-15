@@ -8,6 +8,7 @@ window.MQ_MENU={groups:['Play','Explore','My stuff'],items:[
  {id:'spotted',g:0,ic:'scope',title:'Find a Sticker',sub:'Spotted one? Share it',attrs:'data-action="mission" data-kind="spotted"'},
  {id:'discover',g:0,ic:'pin',title:'Add New Location',sub:'Suggest a new spot',attrs:'data-action="mission" data-kind="discover"'},
  {id:'mini',g:1,ic:'tent',title:'Mond Mini Land',sub:'Run your own little circus',attrs:'data-view="mini"'},
+ {id:'gallery',g:1,ic:'frame',title:'Sticker Gallery',sub:'Photos & stars',attrs:'data-view="gallery"'},
  {id:'missions',g:1,ic:'star',title:'Missions',sub:'Today’s goals and rewards',attrs:'data-view="missions"'},
  {id:'places',g:1,ic:'globe',title:'Places & Route',sub:'Stops & adventures',attrs:'data-view="places"'},
  {id:'ranking',g:1,ic:'trophy',title:'Ranking',sub:'Top couriers',attrs:'data-view="ranking"'},
