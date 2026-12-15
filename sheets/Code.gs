@@ -90,7 +90,7 @@ function doPost(e){
 }
 
 var ACTION_ROLE = { sync:'player', pull:'player',
-  staffLookup:'staff', staffQr:'staff', qrClaim:'player', arcadeStart:'player', arcadeEnd:'player', arcadeTop:'player', passStart:'player', passJoin:'player', passBeat:'player', miniLoad:'player', miniBuy:'player', miniProgram:'player', miniRehearse:'player', miniPrice:'player', adminDiag:'admin', adminDiagClear:'admin', staffGrant:'staff', staffRedemptions:'staff', staffHandle:'staff',
+  staffLookup:'staff', staffQr:'staff', qrClaim:'player', arcadeStart:'player', arcadeEnd:'player', arcadeTop:'player', arcadeInfo:'player', adminMenu:'admin', adminMenuSave:'admin', passStart:'player', passJoin:'player', passBeat:'player', miniLoad:'player', miniBuy:'player', miniProgram:'player', miniRehearse:'player', miniPrice:'player', adminDiag:'admin', adminDiagClear:'admin', staffGrant:'staff', staffRedemptions:'staff', staffHandle:'staff',
   adminGet:'admin', adminSave:'admin', adminPlayers:'admin', adminSetTrust:'admin', adminReviewPlace:'admin', adminGrant:'admin', adminLog:'admin', adminStats:'admin', adminPlayerSave:'admin', adminPlayerDelete:'admin', adminPhotoDelete:'admin',
   presenceSync:'player', placeEdit:'player', playerRestore:'player', staffPickups:'staff', staffPickupHandle:'staff', adminImportPlaces:'admin',
   photoUpload:'player', staffSetAge:'staff', adminPhotos:'admin', adminPhotoPick:'admin',
@@ -1067,6 +1067,30 @@ HANDLERS.act = function(req){
   return {ok:true, results:res, state:publicState_(S)};
 };
 
+
+// ---------------- build 53: Arcade panel info, and the main menu layout set in Admin > Menu ----------------
+HANDLERS.arcadeInfo = function(req){
+  var p = req.player||{}; if(!validCode_(p.code)) throw new Error('bad player code');
+  var c = CacheService.getScriptCache(), day = new Date().toLocaleDateString('en-CA',{timeZone:'Europe/Berlin'});
+  var games = Object.keys(ARCADE_).map(function(g){ var L = arcTop_(g), top = null;
+    for(var k=0; k<L.length && !top; k++){ var r = findRow_('Players','Code',L[k].c); if(r && String(r.Access||'')!=='banned' && String(r.Access||'')!=='removed') top = {name:String(r.Name||'Courier').slice(0,40), score:L[k].s, me:L[k].c===p.code}; }
+    return {game:g, best:Number(c.get('arcb:'+p.code+':'+g)||0), top:top}; });
+  return {ok:true, games:games, today:Number(c.get('arcd:'+p.code+':'+day)||0), cap:ARCADE_DAY_, max:ARCADE_MAX_};
+};
+function menuLayoutClean_(L){
+  if(!L || typeof L!=='object') return null;
+  var id = function(x){ x = String(x||''); return /^[a-z0-9-]{1,30}$/.test(x) ? x : ''; };
+  var groups = (Array.isArray(L.groups) ? L.groups : []).slice(0,4).map(function(g){ return {name:clean_(g&&g.name,30)||'Menu', items:(Array.isArray(g&&g.items)?g.items:[]).slice(0,40).map(id).filter(Boolean)}; });
+  var hidden = (Array.isArray(L.hidden) ? L.hidden : []).slice(0,40).map(id).filter(Boolean), subs = {};
+  Object.keys(L.subs||{}).slice(0,40).forEach(function(k){ if(id(k)) subs[k] = clean_(L.subs[k],60); });
+  return {groups:groups, hidden:hidden, subs:subs};
+}
+HANDLERS.adminMenu = function(req){ var r = findRow_('Config','Key','menu.layout'), L = null; try{ L = JSON.parse(r && r.Value || 'null'); }catch(e){} return {ok:true, layout:L}; };
+HANDLERS.adminMenuSave = function(req){
+  var L = req.layout===null ? null : menuLayoutClean_(req.layout), v = L ? JSON.stringify(L) : '', r = findRow_('Config','Key','menu.layout');
+  if(r) setCells_('Config', r._row, {Value:v}); else appendObj_('Config', {Key:'menu.layout', Value:v, 'What it does':'Order of the main menu buttons (set in Admin > Menu; empty = default)'});
+  bust_(); return {ok:true, layout:L};
+};
 
 // ---------------- build 52: Mond Mini Land, phase 1 (your own little circus) ----------------
 // One row per player in "Mini" (Code, Data JSON). The server plays the weekend shows itself, with a fixed seed per circus
