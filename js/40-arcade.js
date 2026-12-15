@@ -19,7 +19,7 @@ function paint(d){const G=window.mqArcadeGames||{},ids=Object.keys(G),I={};(info
    <div class="mq40-list">${ids.map(id=>{const g=G[id],i=I[id]||{},best=Math.max(i.best||0,(window.mqArcade&&mqArcade.best(id))||0);
      return `<button type="button" class="mq40-game" style="--c:${E(g.color)}" data-g="${E(id)}"><span class="mq40-dot"></span><span class="mq40-tx"><b>${E(g.name)}</b><small>${E(g.blurb||'')}</small>
        <small class="mq40-meta">Your record: <b>${best}</b>${i.top?` · 🏆 ${E(i.top.name)} ${E(i.top.score)}${i.top.me?' (you)':''}`:''}</small></span><span class="mq40-go">Play</span></button>`}).join('')}
-     <button type="button" class="mq40-game" style="--c:#FFA24D" data-mini><span class="mq40-dot"></span><span class="mq40-tx"><b>Mond Mini Land</b><small>Run your own little circus: shows every weekend.</small></span><span class="mq40-go">Open</span></button></div></div>`;
+     <button type="button" class="mq40-game" style="--c:#FFA24D" data-mini><span class="mq40-dot"></span><span class="mq40-tx"><b>Mond Mini Land</b><small>Your own circus park: tents, rides and happy visitors.</small></span><span class="mq40-go">Open</span></button></div></div>`;
   d.querySelector('.mq40-x').onclick=()=>d.remove();
   d.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{d.remove();mqArcade.playGame(b.dataset.g)});
   const m=d.querySelector('[data-mini]');if(m)m.onclick=()=>{d.remove();go('mini')}}
