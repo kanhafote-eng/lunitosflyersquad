@@ -1,12 +1,12 @@
 # Cosmic Circus Run · how to add a new stage
 
-The Lunito runs forward by itself and the game is played in landscape (a phone held upright is asked to turn). Tap or ⤒ jumps (hold = higher), hold ⤓ ducks. Running off a platform edge towards a trapeze grabs it automatically; trapezes swing in a fixed rhythm and a tap while the bar glows green flies the Lunito straight to the next trapeze (or the next floor). A tap too early drops it on the safety net: one life, and it is carried forward anyway. Space / ↓ work on a keyboard.
+One finger: the Lunito runs forward by itself and the game is played in landscape (a phone held upright is asked to turn). A tap anywhere jumps (hold = higher); there are no on-screen buttons. Running off a platform edge towards a trapeze grabs it automatically; trapezes swing in a fixed rhythm and a tap while the bar glows green flies the Lunito straight to the next trapeze (or the next floor). A tap too early drops it on the safety net: one life, and it is carried forward anyway. Space works on a keyboard (↓ ducks). Villains with `tough:true` (Security) can't be knocked out: landing on them only bounces you off.
 Stages are plain data, so the game can grow with the community.
 
 ## Files
 - `js/35-circusrun.js` – the engine (physics, drawing, scoring). Normally you don't touch it.
 - `js/run/cast.js` – villains (Ringmaster, Strongman, Tamer, Magician with poker cards, Balance artist on a giant ball, Stage hand with tape rolls, Sweeper with a broom) and the things they throw.
-- `js/run/<stage>.js` – one file per stage: `js/run/bigtop.js` (1), `js/run/backstage.js` (2: curtains, mirrors with make-up lights, costume racks, stage hands) and `js/run/junkyard.js` (3, with its own villains: Space agent, Alien).
+- `js/run/<stage>.js` – one file per stage: `js/run/bigtop.js` (1), `js/run/backstage.js` (2: curtains, mirrors with make-up lights, costume racks, stage hands) and `js/run/junkyard.js` (3, with its own villains: Space agent, Alien) and `js/run/club.js` (4: Club Moonbeat, DJs throwing vinyls, Security, disco balls and club lights).
 - Circus stages use only the Zirkus Mond colours: blues (`#0a1a4a`, `#1f4fa8`) and yellows (`#FFD666`, `#c8a24a`).
 - Add the new file to `index.html` after `js/run/cast.js` (and bump `?v=`).
 
