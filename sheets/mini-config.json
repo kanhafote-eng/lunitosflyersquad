@@ -1,0 +1,41 @@
+{
+  "_about": "Mond Mini Land balance. Change numbers here, rebuild the server (edge/build.js) and paste the new index.ts in Supabase. The game gets these values from the server.",
+  "clock": { "timeFactor": 7, "epoch": "2026-12-14T00:00:00+01:00", "vacationHours": 48, "catchUpWeeks": 4 },
+  "start": { "mm": 500, "fuel": 30, "popSweet": 20, "popSalty": 20, "price": 8, "fame": 1.5 },
+  "plot": { "w": 6, "h": 6, "gate": [0, 2] },
+  "path": { "cost": 2 },
+  "demolishRefund": 0.5,
+  "buildings": {
+    "tent_s":    { "name": "Small tent",     "kind": "tent",  "size": [3, 3], "cost": 0,   "buildMin": 0,  "fame": 0, "max": 1, "seats": 60, "needsPath": true,  "about": "Blue and yellow, 60 seats. Your shows happen here." },
+    "generator": { "name": "Generator",      "kind": "power", "size": [1, 1], "cost": 100, "buildMin": 60, "fame": 0, "max": 1,                "needsPath": false, "about": "Lights and sound. Burns petrol at every show." },
+    "popcorn":   { "name": "Popcorn stall",  "kind": "food",  "size": [1, 1], "cost": 60,  "buildMin": 60, "fame": 0, "max": 2,                "needsPath": true,  "about": "Sweet and salty popcorn for the audience." }
+  },
+  "fuel": { "perShow": 15, "price": 1 },
+  "popcorn": { "buy": 1, "sell": 3, "share": 0.4, "soldOutPenalty": 0.3 },
+  "ticket": { "min": 3, "max": 15, "base": 8, "slope": 0.03, "high": 12, "highPenalty": 0.2 },
+  "attract": { "base": 0.3, "perFame": 0.1, "perFlyer": 0.05, "flyerMax": 0.5, "fullMoon": 0.1, "min": 0.1, "max": 1, "luck": 0.1 },
+  "shows": [
+    { "slot": "fri",  "day": 4, "hour": 19, "name": "Friday show" },
+    { "slot": "sat",  "day": 5, "hour": 19, "name": "Saturday show" },
+    { "slot": "kids", "day": 6, "hour": 15, "name": "Sunday kids show", "solo": true },
+    { "slot": "sun",  "day": 6, "hour": 19, "name": "Sunday evening show" }
+  ],
+  "rehearsal": { "minutes": 45, "bonus": 0.5, "maxBonus": 2, "perWeek": 4, "days": [0, 1, 2, 3] },
+  "fail": { "noRehearsal": 0.25, "rehearsed": 0.05, "keep": 0.4 },
+  "fame": { "weeks": 4, "cancelPenalty": 0.3 },
+  "program": { "min": 8, "max": 10, "rosterSize": 14 },
+  "notes": { "happy": 3.5, "ok": 2.3 },
+  "artists": [
+    ["a1","Jupiter Juggleroni","Juggling",3,35],["a2","Saturnina Hula-Rings","Hula hoops",3.5,40],["a3","Phobos the Unicyclone","Unicycle",2.5,28],
+    ["a4","Madame Andromeda Contorsiova","Contortion",4,48],["a5","Captain Kuiper Kickflip","Trampoline",3,34],["a6","Ganymede Pie-in-the-Face","Clown",3,30],
+    ["a7","Betelgeuse Big Balance","Ball balance",3.5,42],["a8","Titania Trapezowska","Trapeze",4.5,56],["a9","Sir Sirius Fire-Fork","Fire juggling",4,50],
+    ["a10","Europa Ice-Skatetta","Acrobatic skating",3,36],["a11","Callisto Cartwheelova","Acrobatics",2,22],["a12","Neptuno Knife-Nebula","Knife throwing",3.5,44],
+    ["a13","Luna Loop-the-Hoop","Aerial hoop",4,47],["a14","Orion Silk-Spinner","Aerial silks",4.5,58],["a15","Pluto Pratfall","Clown",2,20],
+    ["a16","Vega Diabolo-Vortex","Diabolo",2.5,26],["a17","Mercury Mime-a-Lot","Mime",2,21],["a18","Cassiopeia Clubswinger","Club swinging",3,32],
+    ["a19","Io Stilt-Strider","Stilts",2,20],["a20","Polaris Plate-Spinner","Plate spinning",2.5,25],["a21","Rigel Rocket-Ringmaster","Ringmaster",3.5,40],
+    ["a22","Triton Tightrope-Tango","Tightrope",4,50],["a23","Deimos Dizzy-Devil","Devil sticks",2.5,27],["a24","Andromeda Air-Bubble","Bubble show",3,30]
+  ],
+  "failText": { "Juggling": "dropped a club", "Fire juggling": "dropped a torch", "Trapeze": "missed the catch", "Aerial silks": "slipped down the silks", "Aerial hoop": "lost the grip",
+    "Tightrope": "fell off the rope", "Unicycle": "fell off the unicycle", "Clown": "forgot the punchline", "Ball balance": "rolled off the ball", "Knife throwing": "missed the board" },
+  "folk": ["Moonie K.","Starla P.","Cosmo R.","Nova L.","Orbit T.","Comet J.","Luz M.","Astro B.","Selene W.","Twinkle F."]
+}
