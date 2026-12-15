@@ -10,6 +10,7 @@ const GROUPS=[
   T('scope','Find a Sticker','Spotted one? Share it','data-action="mission" data-kind="spotted"'),
   T('pin','Add New Location','Suggest a new spot','data-action="mission" data-kind="discover"')]],
  ['Explore',[
+  T('tent','Mond Mini Land','Run your own little circus','data-view="mini"'),
   T('star','Missions','Today’s goals and rewards','data-view="missions"'),
   T('globe','Places & Route','Stops &amp; adventures','data-view="places"'),
   T('trophy','Ranking','Top couriers','data-view="ranking"'),
