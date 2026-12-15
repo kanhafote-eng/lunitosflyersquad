@@ -633,3 +633,28 @@ body.mq33-open{overflow:hidden}
 .mq35-turn button.alt{background:rgba(255,255,255,.1);color:#fff;border:1px solid rgba(255,255,255,.35)}
 @media (prefers-reduced-motion:reduce){.mq35-phone{animation:none}}
 .mq33-canvas{min-height:0;height:0}
+/* build 52: Mond Mini Land */
+.mq39{padding:4px 2px 120px;color:#fff}.mq39.busy{opacity:.85}
+.mq39-title{margin:4px 0 0;font-size:24px;color:#FFD666;text-shadow:0 0 14px rgba(255,214,102,.5)}.mq39-tag{margin:2px 0 10px;opacity:.85;font-size:13px}
+.mq39-stats{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}.mq39-stats span{padding:6px 10px;border-radius:999px;background:rgba(10,26,74,.7);border:1px solid rgba(53,199,255,.4);backdrop-filter:blur(6px);font-size:13px;white-space:nowrap}.mq39-stats b{color:#FFD666}
+.mq39-scene{width:100%;height:auto;display:block;border-radius:18px;border:1px solid rgba(255,214,102,.45);box-shadow:0 0 24px rgba(53,199,255,.2)}
+.mq39-fan{animation:mq39hop 1.4s ease-in-out infinite}@keyframes mq39hop{50%{transform:translateY(-3px)}}.mq39-tw{animation:mq39tw 2s infinite}@keyframes mq39tw{50%{opacity:.2}}
+.mq39-next1{margin:8px 0;font-size:14px}.mq39-next1 b{color:#FFD666}
+.mq39-tabs{position:sticky;top:0;z-index:2;display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:8px 0;padding:6px;border-radius:16px;background:rgba(10,26,74,.85);backdrop-filter:blur(8px);border:1px solid rgba(53,199,255,.35)}
+.mq39-tabs button{min-height:42px;border-radius:12px;border:0;background:transparent;color:#fff;font-weight:800;font-size:13px}.mq39-tabs button.on{background:#FFD666;color:#0a1a4a}
+.mq39-hint{font-size:13px;opacity:.9;margin:6px 0}.mq39-warn{color:#FF8FB0}.mq39-okk{color:#7CFF6B}.mq39-box{padding:8px 12px;border-radius:12px;background:rgba(255,92,138,.12);border:1px solid rgba(255,92,138,.4);font-size:13px}
+.mq39-list,.mq39-shop{display:grid;gap:8px}
+.mq39-card,.mq39-item,.mq39-show{padding:10px 12px;border-radius:14px;background:rgba(10,26,74,.6);border:1px solid rgba(255,255,255,.14);backdrop-filter:blur(6px)}
+.mq39-card.on{border-color:#FFD666;box-shadow:0 0 12px rgba(255,214,102,.25)}
+.mq39-top{display:flex;align-items:center;gap:8px}.mq39-form{width:10px;height:10px;border-radius:50%;flex:none}.mq39-form.g{background:#7CFF6B}.mq39-form.y{background:#FFD666}.mq39-form.r{background:#FF5C8A}
+.mq39-sub{font-size:12.5px;opacity:.9;margin:3px 0 8px}.mq39-st{color:#FFD666}
+.mq39-act{display:flex;flex-wrap:wrap;gap:6px}.mq39-act button,.mq39-buy button,.mq39-price button{min-height:38px;padding:4px 12px;border-radius:10px;border:1px solid rgba(53,199,255,.5);background:rgba(31,79,168,.5);color:#fff;font-weight:700;font-size:12.5px}
+.mq39-act button.on{background:#FFD666;color:#0a1a4a;border-color:#FFD666}.mq39-act button:disabled{opacity:.45}
+.mq39-item small{display:block;opacity:.8;margin:2px 0 6px;font-size:12.5px}.mq39-item.soon{opacity:.7}.mq39-buy{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.mq39-price{display:flex;align-items:center;gap:14px}.mq39-price b{font-size:20px;color:#FFD666}.mq39-price button{min-width:46px;font-size:20px}
+.mq39-h{margin:12px 0 6px;font-size:15px;color:#FFD666}.mq39-next{margin:0;padding-left:18px;display:grid;gap:4px;font-size:13px}
+.mq39-show{margin-bottom:8px;font-size:13px}.mq39-res{display:flex;flex-wrap:wrap;gap:10px;margin:4px 0}.mq39-show blockquote,.mq39-popbox blockquote{margin:6px 0 0;padding:6px 10px;border-left:3px solid #FFD666;background:rgba(255,255,255,.05);border-radius:0 8px 8px 0;font-style:italic}
+.mq39-show cite,.mq39-popbox cite{display:block;font-style:normal;opacity:.75;font-size:11.5px;color:#FFD666}
+.mq39-pop{position:fixed;inset:0;z-index:3000;display:grid;place-items:center;background:rgba(3,8,30,.6);padding:16px}
+.mq39-popbox{max-width:380px;width:100%;padding:18px;border-radius:18px;background:rgba(10,26,74,.96);border:1px solid #FFD666;color:#fff}.mq39-popbox h3{margin:0 0 6px;color:#FFD666}
+.mq39-popbox button{margin-top:12px;width:100%;min-height:46px;border-radius:12px;border:0;background:#FFD666;color:#0a1a4a;font-weight:900}
