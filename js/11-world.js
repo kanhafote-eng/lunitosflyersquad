@@ -32,6 +32,7 @@ async function pull(){
   if(pulling||!state.user||!navigator.onLine||!window.mqPost)return;const me=myCode();if(!me)return;pulling=true;
   try{const r=await mqPost({action:'worldGet',player:{code:me,name:state.user.name}});if(!r||!r.ok)return;
     const s2=(r.drops||[]).map(d=>d.id).join(',')+'|'+(r.sights||[]).map(x=>x.id).join(',')+'|'+JSON.stringify(r.ratings||{})+JSON.stringify(r.mine||{});
+    if(r.gone&&r.gone.length)forget(r.gone);   /* removed by the admin or on my other phone */
     if(s2===sig)return;sig=s2;
     const haveD=new Set((state.deliveries||[]).filter(d=>!d.remoteW).map(d=>String(d.id))),haveS=new Set((state.spotted||[]).filter(x=>!x.remoteW).map(x=>String(x.id)));
     state.deliveries=(state.deliveries||[]).filter(d=>!d.remoteW);
@@ -66,16 +67,40 @@ placePopupHtml=function(p){let h=_pp.apply(this,arguments);
   return h};
 window.mqStickerPopup=function(x){
   const addr=x.exactAddress||[x.addressParts&&x.addressParts.street,x.addressParts&&x.addressParts.city,x.addressParts&&x.addressParts.country].filter(Boolean).join(', ');
-  const ctry=x.addressParts&&x.addressParts.country,when=x.at?ago(x.at):'';
-  const img=x.thumbnail?`<img class="sticker-thumb" src="${E(x.thumbnail)}" alt="Sticker photo" loading="lazy">`:(x.photo&&x.remoteW?`<img class="sticker-thumb" data-wid="${E(String(x.id))}" alt="Sticker photo" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=">`:'');
-  return `<div class="sticker-popup"><b>🔭 Sticker spotted</b><br>📍 ${E(addr)}${ctry&&addr.indexOf(ctry)<0?', '+E(ctry):''}<br><small>Reported by <b>${E(x.user||'a Lunito')}</b>${when?' · '+when:''}${!x.remoteW&&x.points?' · '+E(x.points)+' Mondinos':''}</small>${img}</div>`};
-const thumbs={};
-new MutationObserver(()=>{document.querySelectorAll('img[data-wid]:not([data-wl])').forEach(im=>{
-  im.dataset.wl='1';const id=im.dataset.wid;
-  const put=t=>{if(t)im.src=t;else im.remove()};
-  if(id in thumbs){put(thumbs[id]);return}
-  mqPost({action:'worldThumb',id}).then(r=>{thumbs[id]=r&&r.ok?r.thumb:'';put(thumbs[id])}).catch(()=>im.remove())})
+  const ctry=x.addressParts&&x.addressParts.country,when=x.at?ago(x.at):'',id=E(String(x.id)),me=myCode(),mine=!x.remoteW||x.playerCode===me;
+  /* build 56: who found it, with their little Lunito; the photo opens big; the finder can remove it */
+  let lun='';if(mine&&window.mqLunitoSrc&&typeof playerSnapshot==='function'){try{lun=mqLunitoSrc(playerSnapshot())}catch(e){}}
+  const img=x.thumbnail?`<img class="sticker-thumb" data-big="${id}" src="${E(x.thumbnail)}" alt="Sticker photo" loading="lazy">`:(x.photo&&x.remoteW?`<img class="sticker-thumb" data-big="${id}" data-wid="${id}" alt="Sticker photo" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=">`:'');
+  return `<div class="sticker-popup"><b>🔭 Sticker spotted</b><br>📍 ${E(addr)}${ctry&&addr.indexOf(ctry)<0?', '+E(ctry):''}`+
+    `<div class="mq56-who"${lun?'':` data-wwho="${id}"`}><img class="mq56-lun" alt="" src="${lun||'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7'}"><span><b>${E(x.user||'a Lunito')}</b><small>${when}${!x.remoteW&&x.points?' · '+E(x.points)+' Mondinos':''}</small></span></div>`+
+    `${img}${mine?`<button class="mq56-del" data-sdel="${id}">🗑 Remove my sighting</button>`:''}</div>`};
+const thumbs={},info={};
+function winfo(id){if(!info[id])info[id]=mqPost({action:'worldThumb',id,player:{code:myCode()}}).then(r=>r&&r.ok?r:{thumb:''}).catch(()=>({thumb:''}));return info[id]}
+new MutationObserver(()=>{
+  document.querySelectorAll('img[data-wid]:not([data-wl])').forEach(im=>{im.dataset.wl='1';
+    winfo(im.dataset.wid).then(r=>{thumbs[im.dataset.wid]=r.thumb;if(r.thumb)im.src=r.thumb;else im.remove()})});
+  document.querySelectorAll('[data-wwho]:not([data-wl])').forEach(el=>{el.dataset.wl='1';
+    winfo(el.dataset.wwho).then(r=>{const im=el.querySelector('.mq56-lun');if(im&&window.mqLunitoSrc){try{im.src=mqLunitoSrc(r.look||{})}catch(e){}}if(r.nick){const b=el.querySelector('b');if(b)b.textContent=r.nick}})});
 }).observe(document.body,{childList:true,subtree:true});
+/* the photo, big: the small one at once, the full photo when it has loaded */
+async function bigPhoto(id,src){
+  document.querySelector('.mq56-big')?.remove();
+  const o=document.createElement('div');o.className='mq56-big';o.innerHTML=`<img alt="Sticker photo" src="${E(src||'')}"><button aria-label="Close">✕</button>`;
+  o.onclick=()=>o.remove();document.body.appendChild(o);
+  try{const r=await mqPost({action:'worldPhoto',id,player:{code:myCode()}});if(r&&r.url){const im=o.querySelector('img'),pre=new Image();pre.onload=()=>{im.src=r.url};pre.src=r.url}}catch(e){}}
+window.mqBigPhoto=bigPhoto;
+async function removeSight(id){
+  if(!confirm('Remove this sighting and its photo from the map? The Mondinos you earned stay yours.'))return;
+  try{const r=await mqPost({action:'sightDelete',id,player:{code:myCode(),name:state.user&&state.user.name}});if(!r||!r.ok)throw Error(r&&r.error||'Could not remove it')}
+  catch(e){toast(e.message||'Could not remove it. Are you online?');return}
+  forget([id]);toast('Sighting removed 🗑')}
+function forget(ids){if(!ids.length)return;const g=new Set(ids.map(String));
+  const before=(state.spotted||[]).length;state.spotted=(state.spotted||[]).filter(x=>!g.has(String(x.id)));
+  try{const q=JSON.parse(localStorage.getItem('mq-photo-queue')||'[]'),q2=q.filter(it=>!g.has(String(it.id).replace(/^ph-/,'')));if(q2.length!==q.length)localStorage.setItem('mq-photo-queue',JSON.stringify(q2))}catch(e){}
+  if(state.spotted.length!==before){sig='';try{_save()}catch(e){}try{leafletInstance&&leafletInstance.closePopup()}catch(e){}if(typeof refreshMarkers==='function')refreshMarkers()}}
+document.addEventListener('click',e=>{
+  const b=e.target.closest&&e.target.closest('[data-big]');if(b){e.preventDefault();bigPhoto(b.dataset.big,b.getAttribute('src'));return}
+  const d=e.target.closest&&e.target.closest('[data-sdel]');if(d){e.preventDefault();removeSight(d.dataset.sdel)}});
 
 /* ---------- triggers ---------- */
 const _save=save;let t=null;

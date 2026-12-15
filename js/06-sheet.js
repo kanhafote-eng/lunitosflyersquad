@@ -192,8 +192,8 @@ async function flushPhotos(){
     for(const it of q.slice()){
       try{const res=await post({action:'photoUpload',id:it.id,player:{code:state.user.code,name:state.user.name},consent:true,image:it.image,country:it.country,city:it.city});
         if(res&&res.ok){q=q.filter(x=>x.id!==it.id);pqSet(q);toast('Your sticker photo reached the circus. Thank you!')}
-        else if(res&&/not available|consent|too large|JPEG|Enough photos|Unknown player/i.test(res.error||'')){q=q.filter(x=>x.id!==it.id);pqSet(q)}
-        else{if(!flushPhotos.told){flushPhotos.told=1;toast('Your sticker photo is waiting to upload. We will keep trying.')}break}}catch(e){break}}
+        else if(res&&/not available|consent|too large|JPEG|Enough photos/i.test(res.error||'')){q=q.filter(x=>x.id!==it.id);pqSet(q)}
+        else{const np=/Unknown player/.test(res&&res.error||'');clearTimeout(flushPhotos.t);flushPhotos.t=setTimeout(flushPhotos,np?8000:30000);if(!flushPhotos.told&&!np){flushPhotos.told=1;toast('Your sticker photo is waiting to upload. We will keep trying.')}break}}catch(e){break}}
   }finally{flushing=false}}
 setInterval(()=>{if(!document.hidden)flushPhotos()},60000);setTimeout(flushPhotos,4000);
 
