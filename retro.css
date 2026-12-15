@@ -692,3 +692,4 @@ html[data-theme] .map-world :is(.news-bell,.world-shortcut,.location-tool,.cente
 .mq39-news h3{color:#1b1450!important;font-size:20px}.mq39-news blockquote{border-left-color:#1f4fa8!important;background:rgba(31,79,168,.08)!important}.mq39-news cite{color:#1f4fa8!important}
 .mq39-mast{display:block;text-align:center;letter-spacing:2px;font-weight:900;border-bottom:2px solid #1b1450;padding-bottom:4px;margin-bottom:6px}
 .mq39-news .mq39-warn{color:#b0124a}.mq39-news button{background:#1b1450!important;color:#FFD666!important}
+.mq39-cat{margin:10px 0 6px;font-size:13px;letter-spacing:1px;text-transform:uppercase;color:#35C7FF}
