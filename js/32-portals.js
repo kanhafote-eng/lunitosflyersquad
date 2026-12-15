@@ -95,5 +95,5 @@ function lunitoSrc(look){let s=courierSvg(look||{});if(!/xmlns="http:\/\/www\.w3
   return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(s)}
 window.mqLunitoSrc=lunitoSrc;
 function lunitoImg(look){const img=new Image();try{img.src=lunitoSrc(look||state.user)}catch(e){}return img}
-window.mqArcade={play:id=>{const p=portals().find(x=>x.id===id);if(p)play(p)},close:closeStage,stage:()=>stage};
+window.mqArcade={play:id=>{const p=portals().find(x=>x.id===id);if(p)play(p)},playGame:g=>{const p=portals().find(x=>x.game===g)||{id:'arcade-'+g,game:g,fixed:true};play(p)},best:g=>localBest(g),close:closeStage,stage:()=>stage};
 })();
