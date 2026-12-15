@@ -682,3 +682,13 @@ html[data-theme] .map-world .center-tool{--mqc:#7FD8FF}
 html[data-theme=night] .map-world :is(.news-bell,.world-shortcut,.location-tool,.center-tool){border-color:var(--mqc)!important;color:var(--mqc)!important;box-shadow:3px 3px 0 color-mix(in srgb,var(--mqc) 45%,#0d0838)!important,0 0 14px color-mix(in srgb,var(--mqc) 40%,transparent)!important}
 html[data-theme=day] .map-world :is(.news-bell,.world-shortcut,.location-tool,.center-tool){border-color:color-mix(in srgb,var(--mqc) 70%,#1A1250)!important;color:color-mix(in srgb,var(--mqc) 55%,#1A1250)!important}
 html[data-theme] .map-world :is(.news-bell,.world-shortcut,.location-tool,.center-tool) svg{stroke:currentColor}
+/* build 54: Mond Mini Land park (isometric) */
+.mq39-tools{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.mq39-tools button{min-height:40px;padding:4px 9px;border-radius:12px;font-size:12px!important;border:1px solid rgba(53,199,255,.5);background:rgba(31,79,168,.5);color:#fff;font-weight:800;font-size:13px}
+.mq39-tools button.on{background:#FFD666;color:#0a1a4a;border-color:#FFD666}.mq39-tools [data-rot],.mq39-tools [data-z]{min-width:38px;padding:4px}.mq39-tools{flex-wrap:nowrap;overflow-x:auto}
+.mq39-park{display:block;width:100%;height:340px;border-radius:18px;border:1px solid rgba(255,214,102,.45);touch-action:none;background:#0a1a4a}
+.mq39-sheet{margin-top:8px}
+.mq39-news{background:#f4ead2!important;color:#1b1450!important;border:3px double #1b1450!important;font-family:Georgia,serif}
+.mq39-news h3{color:#1b1450!important;font-size:20px}.mq39-news blockquote{border-left-color:#1f4fa8!important;background:rgba(31,79,168,.08)!important}.mq39-news cite{color:#1f4fa8!important}
+.mq39-mast{display:block;text-align:center;letter-spacing:2px;font-weight:900;border-bottom:2px solid #1b1450;padding-bottom:4px;margin-bottom:6px}
+.mq39-news .mq39-warn{color:#b0124a}.mq39-news button{background:#1b1450!important;color:#FFD666!important}
