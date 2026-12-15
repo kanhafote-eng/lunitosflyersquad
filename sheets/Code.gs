@@ -90,7 +90,7 @@ function doPost(e){
 }
 
 var ACTION_ROLE = { sync:'player', pull:'player',
-  staffLookup:'staff', staffQr:'staff', qrClaim:'player', arcadeStart:'player', arcadeEnd:'player', arcadeTop:'player', passStart:'player', passJoin:'player', passBeat:'player', adminDiag:'admin', adminDiagClear:'admin', staffGrant:'staff', staffRedemptions:'staff', staffHandle:'staff',
+  staffLookup:'staff', staffQr:'staff', qrClaim:'player', arcadeStart:'player', arcadeEnd:'player', arcadeTop:'player', passStart:'player', passJoin:'player', passBeat:'player', miniLoad:'player', miniBuy:'player', miniProgram:'player', miniRehearse:'player', miniPrice:'player', adminDiag:'admin', adminDiagClear:'admin', staffGrant:'staff', staffRedemptions:'staff', staffHandle:'staff',
   adminGet:'admin', adminSave:'admin', adminPlayers:'admin', adminSetTrust:'admin', adminReviewPlace:'admin', adminGrant:'admin', adminLog:'admin', adminStats:'admin', adminPlayerSave:'admin', adminPlayerDelete:'admin', adminPhotoDelete:'admin',
   presenceSync:'player', placeEdit:'player', playerRestore:'player', staffPickups:'staff', staffPickupHandle:'staff', adminImportPlaces:'admin',
   photoUpload:'player', staffSetAge:'staff', adminPhotos:'admin', adminPhotoPick:'admin',
@@ -1067,6 +1067,124 @@ HANDLERS.act = function(req){
   return {ok:true, results:res, state:publicState_(S)};
 };
 
+
+// ---------------- build 52: Mond Mini Land, phase 1 (your own little circus) ----------------
+// One row per player in "Mini" (Code, Data JSON). The server plays the weekend shows itself, with a fixed seed per circus
+// and show, whenever the player opens the game: Fri 19:00, Sat 19:00, Sun 15:00 (kids, one artist) and Sun 19:00, Berlin time.
+var MINI_SEATS_ = 60, MINI_FUEL_SHOW_ = 15, MINI_START_ = 500;
+var MINI_ARTISTS_ = [
+  ['a1','Jupiter Juggleroni','Juggling',3,35],['a2','Saturnina Hula-Rings','Hula hoops',3.5,40],['a3','Phobos the Unicyclone','Unicycle',2.5,28],
+  ['a4','Madame Andromeda Contorsiova','Contortion',4,48],['a5','Captain Kuiper Kickflip','Trampoline',3,34],['a6','Ganymede Pie-in-the-Face','Clown',3,30],
+  ['a7','Betelgeuse Big Balance','Ball balance',3.5,42],['a8','Titania Trapezowska','Trapeze',4.5,56],['a9','Sir Sirius Fire-Fork','Fire juggling',4,50],
+  ['a10','Europa Ice-Skatetta','Acrobatic skating',3,36],['a11','Callisto Cartwheelova','Acrobatics',2,22],['a12','Neptuno Knife-Nebula','Knife throwing',3.5,44],
+  ['a13','Luna Loop-the-Hoop','Aerial hoop',4,47],['a14','Orion Silk-Spinner','Aerial silks',4.5,58],['a15','Pluto Pratfall','Clown',2,20],
+  ['a16','Vega Diabolo-Vortex','Diabolo',2.5,26],['a17','Mercury Mime-a-Lot','Mime',2,21],['a18','Cassiopeia Clubswinger','Club swinging',3,32],
+  ['a19','Io Stilt-Strider','Stilts',2,20],['a20','Polaris Plate-Spinner','Plate spinning',2.5,25],['a21','Rigel Rocket-Ringmaster','Ringmaster',3.5,40],
+  ['a22','Triton Tightrope-Tango','Tightrope',4,50],['a23','Deimos Dizzy-Devil','Devil sticks',2.5,27],['a24','Andromeda Air-Bubble','Bubble show',3,30]];
+var MINI_FAIL_ = {'Juggling':'dropped a club','Fire juggling':'dropped a torch','Trapeze':'missed the catch','Aerial silks':'slipped down the silks','Aerial hoop':'lost the grip',
+  'Tightrope':'fell off the rope','Unicycle':'fell off the unicycle','Clown':'forgot the punchline','Ball balance':'rolled off the ball','Knife throwing':'missed the board'};
+var MINI_FOLK_ = ['Moonie K.','Starla P.','Cosmo R.','Nova L.','Orbit T.','Comet J.','Luz M.','Astro B.','Selene W.','Twinkle F.'];
+function miniArtist_(id){ for(var i=0;i<MINI_ARTISTS_.length;i++) if(MINI_ARTISTS_[i][0]===id){ var a=MINI_ARTISTS_[i]; return {id:a[0],name:a[1],disc:a[2],q:a[3],fee:a[4]}; } return null; }
+function miniRng_(seed){ var h=1779033703^seed.length; for(var i=0;i<seed.length;i++){ h=Math.imul(h^seed.charCodeAt(i),3432918353); h=h<<13|h>>>19; }
+  return function(){ h=Math.imul(h^(h>>>16),2246822507); h=Math.imul(h^(h>>>13),3266489909); h^=h>>>16; return (h>>>0)/4294967296; }; }
+function miniOff_(ms){ var s = new Date(ms).toLocaleString('en-US',{timeZone:'Europe/Berlin',hour12:false,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'});
+  var m = /(\d+)\/(\d+)\/(\d+),?\s*(\d+):(\d+)/.exec(s); return Date.UTC(+m[3],+m[1]-1,+m[2],(+m[4])%24,+m[5]) - Math.floor(ms/60000)*60000; }
+function miniAt_(y,mo,d,h){ var g = Date.UTC(y,mo,d,h), t = g - miniOff_(g); return g - miniOff_(t); }
+function miniLocal_(ms){ var L = new Date(ms + miniOff_(ms)); return {y:L.getUTCFullYear(), mo:L.getUTCMonth(), d:L.getUTCDate(), dow:(L.getUTCDay()+6)%7, h:L.getUTCHours()}; }
+function miniWeek_(ms){ var L = miniLocal_(ms), mon = new Date(Date.UTC(L.y,L.mo,L.d-L.dow)); return {key:mon.toISOString().slice(0,10), y:mon.getUTCFullYear(), mo:mon.getUTCMonth(), d:mon.getUTCDate(), start:miniAt_(mon.getUTCFullYear(),mon.getUTCMonth(),mon.getUTCDate(),0)}; }
+function miniSlots_(w){ return [{slot:'fri',at:miniAt_(w.y,w.mo,w.d+4,19)},{slot:'sat',at:miniAt_(w.y,w.mo,w.d+5,19)},{slot:'kids',at:miniAt_(w.y,w.mo,w.d+6,15)},{slot:'sun',at:miniAt_(w.y,w.mo,w.d+6,19)}]; }
+function miniRoster_(code, wkKey){ var r = miniRng_('roster:'+code+':'+wkKey), ids = MINI_ARTISTS_.map(function(a){ return a[0]; });
+  for(var i=ids.length-1;i>0;i--){ var j=Math.floor(r()*(i+1)), t=ids[i]; ids[i]=ids[j]; ids[j]=t; } return ids.slice(0,14); }
+function miniNow_(req){ return (prop_('TEST_CLOCK')==='1' && Number(req.now)>0) ? Number(req.now) : Date.now(); }
+function miniFlyers_(code, from, to){ var n = 0; table_('World').rows.forEach(function(r){ if(r.PlayerCode===code && r.Kind==='drop'){ var t = ms_(r.At); if(t>=from && t<=to) n += Number(r.Flyers)||0; } }); return n; }
+function miniFame_(S, now){ var notes = [], cancels = 0; (S.hist||[]).forEach(function(h){ if(now-h.at > 28*864e5 || h.none) return; if(h.cancel) cancels++; else notes.push(h.note); });
+  if(!notes.length && !cancels) return 1.5; var avg = notes.length ? notes.reduce(function(a,b){ return a+b; },0)/notes.length : 0;
+  return Math.round(Math.max(0, Math.min(5, avg - .3*cancels))*10)/10; }
+function miniBonus_(S, wk, id, at){ var R = (S.reh||{})[wk]; if(!R || !R[id]) return 0; return Math.min(2, .5*R[id].filter(function(e){ return e<=at; }).length); }
+function miniShow_(S, code, sl, w){
+  var r = miniRng_('show:'+code+':'+sl.at), kids = sl.slot==='kids', ids = kids ? (S.prog.kids ? [S.prog.kids] : []) : S.prog.main.slice(0,10);
+  var h = {at:sl.at, slot:sl.slot, aud:0, q:0, note:0, inc:0, cost:0, pop:0, fails:[], reviews:[], happy:''};
+  if(!ids.length){ h.none = true; return h; }
+  if(S.fuel < MINI_FUEL_SHOW_){ h.cancel = true; h.why = 'No petrol for the generators: the show was cancelled.'; return h; }
+  S.fuel -= MINI_FUEL_SHOW_;
+  var sum = 0; ids.forEach(function(id){ var a = miniArtist_(id); if(!a) return; var b = miniBonus_(S, w.key, id, sl.at), q = Math.min(5, a.q + b);
+    if(r() < (b>0 ? .05 : .25)){ q = a.q*.4; h.fails.push({name:a.name, txt:MINI_FAIL_[a.disc]||'slipped and fell'}); }
+    sum += q; h.cost += a.fee; });
+  var q = sum/ids.length; if(!kids && ids.length<8) q *= ids.length/8;
+  var fame = miniFame_(S, sl.at), fly = miniFlyers_(code, w.start, sl.at);
+  var attract = Math.max(.1, Math.min(1, .3 + .1*fame + Math.min(.5, .05*fly) - .03*(S.price-8)));
+  h.aud = Math.min(MINI_SEATS_, Math.round(MINI_SEATS_*attract*(.9+.2*r())));
+  var want = Math.round(h.aud*.4), have = (S.pop.sweet||0)+(S.pop.salty||0); h.pop = Math.min(want, have);
+  var fromSalty = Math.min(S.pop.salty||0, Math.ceil(h.pop/2)), fromSweet = Math.min(S.pop.sweet||0, h.pop-fromSalty); fromSalty = h.pop-fromSweet;
+  S.pop.salty -= fromSalty; S.pop.sweet -= fromSweet;
+  h.inc = h.aud*S.price + h.pop*3; S.mm += h.inc - h.cost;
+  var adj = (want>h.pop ? -.3 : 0) + (S.price>12 ? -.2 : 0);
+  h.q = Math.round(q*10)/10; h.note = Math.round(Math.max(0, Math.min(5, q+adj))*10)/10;
+  h.happy = h.note>=3.5 ? 'happy' : h.note>=2.3 ? 'ok' : 'not happy';
+  var who = function(){ return MINI_FOLK_[Math.floor(r()*MINI_FOLK_.length)]; }, stars = function(){ return Math.max(1, Math.min(5, Math.round(h.note + (r()-.5)))); };
+  var lines = [];
+  if(h.fails.length) lines.push(h.fails[0].name+' '+h.fails[0].txt+'. Oops!');
+  if(want>h.pop) lines.push('The popcorn ran out before the interval!');
+  if(S.price>12) lines.push('Great show, but the tickets are pricey.');
+  if(h.happy==='happy') lines.push(kids ? 'My kids want to come back tomorrow!' : 'Pure moon magic. Ten out of ten!');
+  if(h.happy==='ok') lines.push('Nice evening, some numbers could use more rehearsal.');
+  if(h.happy==='not happy') lines.push('Felt under-rehearsed. Not my best night out.');
+  lines.slice(0,2).forEach(function(t){ h.reviews.push({by:who(), s:stars(), t:t}); });
+  return h;
+}
+function miniLoad_(code, now){
+  if(!validCode_(code)) throw new Error('bad player code');
+  if(!findRow_('Players','Code',code)) throw new Error('Unknown player');
+  var row = findRow_('Mini','Code',code), S = null;
+  try{ S = row ? JSON.parse(row.Data||'{}') : null; }catch(e){ S = null; }
+  if(!S || !S.v) S = {v:1, mm:MINI_START_, fuel:30, pop:{sweet:20, salty:20}, price:8, prog:{main:[], kids:''}, reh:{}, hist:[], done:now, born:now};
+  // play the shows that are due since the last visit (at most the last two weekends)
+  var wNow = miniWeek_(now), ws = [miniWeek_(now-7*864e5), wNow], played = [];
+  ws.forEach(function(w){ miniSlots_(w).forEach(function(sl){ if(sl.at>S.done && sl.at<=now && now-sl.at < 15*864e5){ var h = miniShow_(S, code, sl, w); S.hist.push(h); played.push(h); } }); });
+  if(S.pw!==wNow.key){ var ros = miniRoster_(code, wNow.key), before = S.prog.main.length + (S.prog.kids?1:0);
+    S.prog.main = S.prog.main.filter(function(x){ return ros.indexOf(x)>=0; }); if(S.prog.kids && ros.indexOf(S.prog.kids)<0) S.prog.kids = '';
+    var gone = before - S.prog.main.length - (S.prog.kids?1:0); S.note = gone>0 ? gone+' artist'+(gone>1?'s':'')+' from your show '+(gone>1?'are':'is')+' not available this week: book someone new.' : ''; S.pw = wNow.key; }
+  S.done = now; S.hist = S.hist.filter(function(h){ return now-h.at < 35*864e5; }).slice(-16);
+  Object.keys(S.reh||{}).forEach(function(k){ if(k<ws[0].key) delete S.reh[k]; });
+  return {row:row, S:S, w:wNow, played:played};
+}
+function miniSave_(c, code, now){ var data = JSON.stringify(c.S);
+  if(c.row) setCells_('Mini', c.row._row, {Data:data, UpdatedAt:new Date(now).toISOString()}); else appendObj_('Mini', {Code:code, Data:data, UpdatedAt:new Date(now).toISOString()}); }
+function miniView_(c, code, now){
+  var S = c.S, w = c.w, L = miniLocal_(now), roster = miniRoster_(code, w.key), R = (S.reh||{})[w.key]||{}, today = new Date(Date.UTC(L.y,L.mo,L.d)).toISOString().slice(0,10);
+  var artists = roster.map(function(id){ var a = miniArtist_(id), ends = R[id]||[];
+    a.bonus = Math.min(2, .5*ends.filter(function(e){ return e<=now; }).length); a.rehearsing = ends.filter(function(e){ return e>now; })[0]||0;
+    a.rehearsedToday = (S.rehDay||{})[id]===today; a.rehearsals = ends.length; return a; });
+  var next = []; [w, miniWeek_(now+7*864e5)].forEach(function(x){ miniSlots_(x).forEach(function(sl){ if(sl.at>now && next.length<4) next.push(sl); }); });
+  return {ok:true, now:now, note:S.note||'', mm:Math.round(S.mm), fame:miniFame_(S, now), fuel:S.fuel, pop:S.pop, price:S.price, prog:S.prog, artists:artists,
+    week:{key:w.key, dow:L.dow, flyers:miniFlyers_(code, w.start, now)}, next:next, hist:S.hist.slice(-8).reverse(), played:c.played,
+    rules:{seats:MINI_SEATS_, fuelShow:MINI_FUEL_SHOW_, fuelPrice:1, popPrice:1, popSell:3, minArtists:8, maxArtists:10, priceMin:3, priceMax:15}};
+}
+function miniDo_(req, fn){ var code = String((req.player||{}).code||''), now = miniNow_(req), c = miniLoad_(code, now);
+  var err = fn ? fn(c.S, c, now) : null; miniSave_(c, code, now); var v = miniView_(c, code, now); if(err){ v.ok = false; v.error = err; } return v; }
+HANDLERS.miniLoad = function(req){ return miniDo_(req, null); };
+HANDLERS.miniBuy = function(req){ return miniDo_(req, function(S){
+  var item = String(req.item||''), qty = Math.floor(Number(req.qty)||0);
+  if(!(qty>0 && qty%10===0 && qty<=200)) return 'Buy in packs of 10.';
+  if(item!=='fuel' && item!=='sweet' && item!=='salty') return 'Unknown item.';
+  if(S.mm < qty) return 'Not enough Micro Mondis.';
+  S.mm -= qty; if(item==='fuel') S.fuel += qty; else S.pop[item] = (S.pop[item]||0) + qty; return null; }); };
+HANDLERS.miniPrice = function(req){ return miniDo_(req, function(S){ var p = Math.round(Number(req.price)); if(!(p>=3 && p<=15)) return 'Tickets cost between 3 and 15.'; S.price = p; return null; }); };
+HANDLERS.miniProgram = function(req){ return miniDo_(req, function(S, c, now){
+  var roster = miniRoster_(String(req.player.code), c.w.key), main = Array.isArray(req.main) ? req.main.map(String) : [], kids = String(req.kids||'');
+  var uniq = main.filter(function(x,i){ return main.indexOf(x)===i; });
+  if(uniq.length>10) return 'At most 10 artists in a show.';
+  if(uniq.some(function(x){ return roster.indexOf(x)<0; }) || (kids && roster.indexOf(kids)<0)) return 'That artist is not available this week.';
+  if(S.mm<0){ var had = S.prog.main.concat([S.prog.kids]); if(uniq.concat(kids?[kids]:[]).some(function(x){ return had.indexOf(x)<0; })) return 'You are short of Micro Mondis: no new bookings until you recover.'; }
+  S.prog = {main:uniq, kids:kids}; return null; }); };
+HANDLERS.miniRehearse = function(req){ return miniDo_(req, function(S, c, now){
+  var id = String(req.id||''), L = miniLocal_(now), today = new Date(Date.UTC(L.y,L.mo,L.d)).toISOString().slice(0,10);
+  if(L.dow>3) return 'Rehearsals happen Monday to Thursday.';
+  if(S.prog.main.indexOf(id)<0 && S.prog.kids!==id) return 'Book the artist in a show first.';
+  S.reh = S.reh||{}; var R = S.reh[c.w.key] = S.reh[c.w.key]||{}, ends = R[id] = R[id]||[];
+  S.rehDay = S.rehDay||{}; if(S.rehDay[id]===today) return 'One rehearsal per artist a day.';
+  if(ends.length>=4) return 'This artist is fully rehearsed for the week.';
+  ends.push(now + 2*3600000); S.rehDay[id] = today; return null; }); };
 
 // ---------------- build 48: Club Passing on the main map ----------------
 // Circles of up to 10 players (16+, sharing their location). Every phone draws the same clubs from the member list and the
