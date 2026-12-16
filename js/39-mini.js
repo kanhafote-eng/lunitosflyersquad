@@ -246,33 +246,45 @@ function ghostOk(){if(!ghost)return false;const f=foot(ghost),O=occ(),d=CAT()[gh
 function hook(){const ptr=new Map();let start=null,moved=false,pinch=null;
   const loc=e=>{const r=cv.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top]};
   cv.addEventListener('pointerdown',e=>{e.preventDefault();try{cv.setPointerCapture(e.pointerId)}catch(x){}ptr.set(e.pointerId,loc(e));
-    if(ptr.size===1){start={p:loc(e),px:cam.px,py:cam.py};moved=false;if(mode==='paths'||mode==='erase'){paint1=[];addPaint(loc(e))}}
+    if(ptr.size===1){start={p:loc(e),px:cam.px,py:cam.py};moved=false;if(mode==='paths'||mode==='erase'){paint1=[];addPaint(loc(e))}if(mode==='place'&&ghost)dragGhost(loc(e))}
     if(ptr.size===2){const [a,b]=[...ptr.values()];pinch={d:Math.hypot(a[0]-b[0],a[1]-b[1])||1,z:cam.z,m:[(a[0]+b[0])/2,(a[1]+b[1])/2],px:cam.px,py:cam.py};paint1=[]}});
   cv.addEventListener('pointermove',e=>{if(!ptr.has(e.pointerId))return;ptr.set(e.pointerId,loc(e));
     if(ptr.size===2&&pinch){const [a,b]=[...ptr.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]),m=[(a[0]+b[0])/2,(a[1]+b[1])/2];cam.z=Math.max(.3,Math.min(2.6,pinch.z*d/pinch.d));cam.px=pinch.px+m[0]-pinch.m[0];cam.py=pinch.py+m[1]-pinch.m[1];moved=true;return}
     if(ptr.size===1&&start){const p=loc(e);if(Math.hypot(p[0]-start.p[0],p[1]-start.p[1])>6)moved=true;
-      if(mode==='paths'||mode==='erase')addPaint(p);else if(moved){cam.px=start.px+p[0]-start.p[0];cam.py=start.py+p[1]-start.p[1]}}});
+      if(mode==='paths'||mode==='erase')addPaint(p);else if(mode==='place'&&ghost)dragGhost(p);else if(moved){cam.px=start.px+p[0]-start.p[0];cam.py=start.py+p[1]-start.p[1]}}});
   const up=e=>{if(!ptr.has(e.pointerId))return;ptr.delete(e.pointerId);if(ptr.size)return;pinch=null;
     if((mode==='paths'||mode==='erase')&&paint1.length){const tiles=paint1.map(k=>k.split(',').map(Number));paint1=[];call('miniPath',{tiles,kind:mode==='erase'?'erase':pathKind==='p'?'paved':'gravel'});start=null;return}
     if(!moved&&start){const [x,y]=tileAt(start.p[0],start.p[1]);if(owned(x,y)||lotAt(x,y))tap(x,y)}start=null};
   cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
   cv.addEventListener('wheel',e=>{e.preventDefault();cam.z=Math.max(.3,Math.min(2.6,cam.z*(e.deltaY<0?1.1:.9)))},{passive:false})}
 function addPaint(p){if(VV)return;const [x,y]=tileAt(p[0],p[1]);if(!owned(x,y))return;const k=x+','+y;if(!paint1.includes(k))paint1.push(k)}
-function tap(x,y){if(mode==='place'&&ghost){ghost.x=x;ghost.y=y;sheet();return}if(mode!=='view'){mode='view';markTools()}sel=[x,y];sheet()}
+function dragGhost(p){const [x,y]=tileAt(p[0],p[1]);if(!owned(x,y))return;const f=foot(ghost),nx=x-Math.floor((f.w-1)/2),ny=y-Math.floor((f.h-1)/2);if(nx!==ghost.x||ny!==ghost.y){ghost.x=nx;ghost.y=ny;over()}}
+function tap(x,y){if(mode==='place'&&ghost){const f=foot(ghost);ghost.x=x-Math.floor((f.w-1)/2);ghost.y=y-Math.floor((f.h-1)/2);over();return}if(mode!=='view'){mode='view';markTools()}sel=[x,y];sheet()}
 function markTools(){document.querySelectorAll('.mq39 [data-mode]').forEach(x=>x.classList.toggle('on',x.dataset.mode===mode&&(mode!=='paths'||x.dataset.kind===pathKind)))}
 /* ---------- the panel under the park ---------- */
 function bstatus(o,d){if(o.broken)return '<span class="mq39-warn">🔧 Broken down: '+(V.staff.mechanic?'a mechanic is on the way':'repair in about 3 hours (a mechanic is faster)')+'</span>';
   if((d.fun||d.food||d.wc||d.info)&&!o.linked)return '<span class="mq39-warn">! Not connected: lay a path from the entrance to it</span>';
   if(d.kw&&V.power.ratio<1)return '<span class="mq39-warn">⚡ Not enough power: it runs at '+Math.round(V.power.ratio*100)+'%</span>';return '<span class="mq39-okk">✓ Working</span>'}
-function sheet(){const el=document.querySelector('.mq39-sheet');if(!el||!V)return;const C=CAT();
+/* the bar on top of the map while placing (build 59: it used to be under the map, out of sight on phones) */
+function over(){const el=document.querySelector('.mq39-over');if(!el)return;const C=CAT();
+  if(mode==='place'&&ghost){const d=C[ghost.type],ok=ghostOk();
+    el.innerHTML=`<div class="mq39-ptop">${ok?`Slide or tap to move the <b>${E(d.name.toLowerCase())}</b>, then press ✓`:'<b>It does not fit here.</b> Slide it to free land'}</div>
+     ${d.show?`<div class="mq39-pstyles">${Object.entries(V.cfg.styles).map(([k,n])=>`<button type="button" data-style="${k}" class="${(ghost.show||'clowns')===k?'on':''}">${E(n)}</button>`).join('')}</div>`:''}
+     <div class="mq39-pbar"><button type="button" class="ok" data-ok ${ok&&V.mm>=d.cost?'':'disabled'}>✓ Build · ${fmt(d.cost)} MM</button><button type="button" data-turn aria-label="Turn">⟳</button><button type="button" data-cancel aria-label="Cancel">✕</button></div>`;
+    el.className='mq39-over on';
+    el.querySelectorAll('[data-style]').forEach(b=>b.onclick=()=>{ghost.show=b.dataset.style;over()});
+    el.querySelector('[data-ok]').onclick=()=>{const g=ghost;ghost=null;mode='view';sel=null;over();call('miniBuild',{type:g.type,x:g.x,y:g.y,rot:g.rot,show:g.show}).then(r=>{if(r&&r.ok===false&&currentView==='mini'){ghost=g;mode='place';paint()}else if(r&&r.ok)toast(ICON[g.type]+' '+d.name+' built!')})};
+    el.querySelector('[data-turn]').onclick=()=>{ghost.rot=(ghost.rot+1)%4;over()};el.querySelector('[data-cancel]').onclick=()=>{ghost=null;mode='view';over();sheet()};return}
+  if((mode==='paths'||mode==='erase')&&!VV){el.className='mq39-over on';el.innerHTML=`<div class="mq39-ptop">${mode==='erase'?'Slide over paths to remove them':`Slide your finger to lay a <b>${pathKind==='p'?'paved':'gravel'}</b> path`}</div><div class="mq39-pbar"><button type="button" class="ok" data-done>✓ Done</button></div>`;
+    el.querySelector('[data-done]').onclick=()=>{mode='view';markTools();over();sheet()};return}
+  el.className='mq39-over';el.innerHTML=''}
+function freeSpot(type){const keep=ghost;const d=CAT()[type],M=D().map,cx0=M.w/2,cy0=M.h/2,cand=[];
+  for(let x=-12;x<24;x++)for(let y=-12;y<24;y++)if(owned(x,y))cand.push([x,y,Math.hypot(x+d.size[0]/2-cx0,y+d.size[1]/2-cy0)]);cand.sort((a,b)=>a[2]-b[2]);
+  for(const [x,y] of cand){ghost={type,x,y,rot:0};if(ghostOk()){ghost=keep;return [x,y]}}ghost=keep;return [Math.floor(cx0)-1,Math.floor(cy0)-1]}
+function sheet(){over();const el=document.querySelector('.mq39-sheet');if(!el||!V)return;const C=CAT();
   if(VV){if(!sel){el.innerHTML='<p class="mq39-hint">Tap something to see what it is. Pinch to zoom, ⟳ turns the view.</p>';return}const o=occ()[sel[0]+','+sel[1]];el.innerHTML=o&&typeof o==='object'?`<div class="mq39-item"><b>${ICON[o.type]||''} ${E(C[o.type].name)}</b><small>${E(C[o.type].about)}</small></div>`:'';return}
   if(mode==='paths'||mode==='erase'){const P=V.cfg.paths;el.innerHTML=`<p class="mq39-hint">${mode==='erase'?'Slide your finger over paths to remove them.':`Slide your finger to lay <b>${E(P[pathKind==='p'?'paved':'gravel'].name.toLowerCase())}</b> (${P[pathKind==='p'?'paved':'gravel'].cost} MM a tile). ${E(P[pathKind==='p'?'paved':'gravel'].about)} Paint over gravel to pave it.`} Two fingers move the map.</p>`;return}
-  if(mode==='place'&&ghost){const d=C[ghost.type],ok=ghostOk();el.innerHTML=`<div class="mq39-item"><b>${ICON[ghost.type]||''} ${E(d.name)}</b><small>Tap a tile to move it. ${ok?'It fits here.':'<span class="mq39-warn">It does not fit here.</span>'} ${fmt(d.cost)} MM</small>
-    ${d.show?`<div class="mq39-styles">${Object.entries(V.cfg.styles).map(([k,n])=>`<button type="button" data-style="${k}" class="${(ghost.show||'clowns')===k?'on':''}">${E(n)}</button>`).join('')}</div>`:''}
-    <div class="mq39-act"><button type="button" class="on" data-ok ${ok?'':'disabled'}>Build here</button><button type="button" data-turn>Turn ⟳</button><button type="button" data-cancel>Cancel</button></div></div>`;
-    el.querySelectorAll('[data-style]').forEach(b=>b.onclick=()=>{ghost.show=b.dataset.style;sheet()});
-    el.querySelector('[data-ok]').onclick=()=>{const g=ghost;ghost=null;mode='view';sel=null;call('miniBuild',{type:g.type,x:g.x,y:g.y,rot:g.rot,show:g.show})};
-    el.querySelector('[data-turn]').onclick=()=>{ghost.rot=(ghost.rot+1)%4;sheet()};el.querySelector('[data-cancel]').onclick=()=>{ghost=null;mode='view';sheet()};return}
+  if(mode==='place'&&ghost){const d=C[ghost.type];el.innerHTML=`<div class="mq39-item"><b>${ICON[ghost.type]||''} ${E(d.name)}</b><small>${E(d.about)}</small></div>`;over();return}
   if(!sel){el.innerHTML=V.tips.length?`<div class="mq39-item"><b>💡 What your park needs</b><ul class="mq39-tips">${V.tips.map(x=>`<li>${E(x)}</li>`).join('')}</ul></div>`:'<p class="mq39-hint">Everything is running. Tap a tile to see or build. Pinch to zoom, ⟳ turns the view.</p>';return}
   const O=occ(),o=O[sel[0]+','+sel[1]];
   if(!owned(sel[0],sel[1])){const l=lotAt(sel[0],sel[1]);if(!l){el.innerHTML='';return}
@@ -322,7 +334,7 @@ function paint(){if(currentView!=='mini')return;
    ${V.mm<0?'<p class="mq39-warn mq39-box">You are short of Micro Mondis: you can’t build until tickets bring money in. The park stays open.</p>':''}`}
    <nav class="mq39-tabs mq39-t5" role="tablist">${T.map(([k,i,l])=>`<button type="button" role="tab" aria-selected="${tab===k}" class="${tab===k?'on':''}" data-tab="${k}" ${VV&&k!=='park'?'disabled':''}><span>${i}</span>${l}</button>`).join('')}</nav>
    <div class="mq39-body">${tab==='park'?`<div class="mq39-tools">${VV?'':`<button type="button" data-mode="view">👆 Look</button><button type="button" data-mode="paths" data-kind="p">▦ Paved</button><button type="button" data-mode="paths" data-kind="g">⋯ Gravel</button><button type="button" data-mode="erase">Erase</button>`}<button type="button" data-rot aria-label="Turn the view">⟳</button><button type="button" data-z="1" aria-label="Zoom in">＋</button><button type="button" data-z="-1" aria-label="Zoom out">－</button></div>
-     <canvas class="mq39-park" aria-label="${VV?'A visited park':'Your circus park'}"></canvas><div class="mq39-sheet"></div>`:{build:buildTab,staff:staffTab,stats:statsTab,parks:parksTab}[tab]()}</div></section>`);
+     <div class="mq39-wrap"><canvas class="mq39-park" aria-label="${VV?'A visited park':'Your circus park'}"></canvas><div class="mq39-over"></div></div><div class="mq39-sheet"></div>`:{build:buildTab,staff:staffTab,stats:statsTab,parks:parksTab}[tab]()}</div></section>`);
   const root=document.querySelector('.mq39');if(!root)return;
   root.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;mode='view';ghost=null;if(tab==='parks')tops=null;paint()});
   const bk=root.querySelector('[data-back]');if(bk)bk.onclick=()=>{VV=null;sel=null;fitSig=null;agents=[];staffA=[];gSig='';paint()};
@@ -332,7 +344,8 @@ function paint(){if(currentView!=='mini')return;
     root.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{mode=b.dataset.mode;if(b.dataset.kind)pathKind=b.dataset.kind;ghost=null;paint1=[];if(mode==='view')sel=null;markTools();sheet()});
     root.querySelector('[data-rot]').onclick=()=>{cam.rot=(cam.rot+1)%4};root.querySelectorAll('[data-z]').forEach(b=>b.onclick=()=>{cam.z=Math.max(.3,Math.min(2.6,cam.z*(+b.dataset.z>0?1.2:1/1.2)))});
     if(!raf)raf=requestAnimationFrame(loop)}
-  root.querySelectorAll('[data-pick]').forEach(b=>b.onclick=()=>{const k=b.dataset.pick,M=V.map,at=pending||[Math.floor(M.w/2)-1,Math.floor(M.h/2)-1];pending=null;tab='park';mode='place';sel=null;ghost={type:k,x:at[0],y:at[1],rot:0,show:k==='stage'?'music':k==='spiegel'?'cabaret':'clowns'};paint()});
+  root.querySelectorAll('[data-pick]').forEach(b=>b.onclick=()=>{const k=b.dataset.pick,M=V.map,at=pending||freeSpot(k);pending=null;tab='park';mode='place';sel=null;ghost={type:k,x:at[0],y:at[1],rot:0,show:k==='stage'?'music':k==='spiegel'?'cabaret':'clowns'};paint();
+    const w=document.querySelector('.mq39-wrap');if(w)try{w.scrollIntoView({block:'center',behavior:'smooth'})}catch(e){w.scrollIntoView()}});
   root.querySelectorAll('[data-staff]').forEach(b=>b.onclick=()=>call('miniStaff',{role:b.dataset.staff,n:(V.staff[b.dataset.staff]||0)+(+b.dataset.d)}));
   root.querySelectorAll('[data-visit]').forEach(b=>b.onclick=()=>visit(b.dataset.visit));
   root.querySelectorAll('[data-price]').forEach(b=>b.onclick=()=>{const T=V.cfg.ticket,p=Math.max(T.min,Math.min(T.max,V.price+(+b.dataset.price)));if(p!==V.price)call('miniPrice',{price:p})})}
@@ -349,5 +362,15 @@ function chronicle(){const C=V&&V.chron;if(!C)return;const key=V.now+':'+C.v+':'
 setInterval(()=>{if(currentView==='mini'&&!VV&&!busy&&mode==='view'&&!ghost&&Date.now()-loadedAt>120000&&!document.hidden)call('miniLoad')},30000);
 window.miniScreen=function(){const again=currentView==='mini'&&V&&Date.now()-loadedAt<60000;currentView='mini';paint();if(!busy&&!again)call('miniLoad')};
 const _g=go;go=function(v){if(v==='mini'){try{window.mqHistPush&&mqHistPush(v)}catch(e){}VV=null;return miniScreen()}return _g.apply(this,arguments)};
+/* ---------- build 59: a Mond Mini Land portal on the main map, next to Zirkus Mond ---------- */
+const TENT_SVG='<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 6 6 34h36z" fill="#1f4fa8"/><path d="M24 6 15 34h6zM24 6l3 28h6z" fill="#FFD666"/><path d="M5 34h38v6H5z" fill="#FFD666"/><path d="M5 34h7v6H5zm12 0h7v6h-7zm12 0h7v6h-7z" fill="#1f4fa8"/><path d="M21 40v-8l3-4 3 4v8z" fill="#0a1a4a"/><path d="M24 6V0" stroke="#FFD666" stroke-width="2"/><path d="M24 0h8l-3 3 3 3h-8z" fill="#FF5FB0"/></svg>';
+function portalPop(){const v=V;return `<div class="mq33-pop mq59-pop"><span class="mq33-tag" style="--c:#FFD666">MOND MINI LAND</span><b>Your circus park</b>
+  <small>${v?`${starsTxt(v.rating)} ${v.rating.toFixed(1)} · 👥 ${v.vis}/h · 💰 ${fmt(v.mm)} MM`:'Build tents and rides, sell tickets, keep it clean and pretty.'}</small><button type="button" class="button small" data-view="mini">🎪 Open my park</button></div>`}
+function addMiniPortal(map,markers){const Lf=window.L;if(!Lf||!Lf.divIcon)return;let hq=[52.50336,13.4557];try{const pts=window.mqPoints&&mqPoints(),m=(pts||[]).find(p=>p.main||p.id==='hq');if(m&&isFinite(m.lat))hq=[+m.lat,+m.lng]}catch(e){}
+  const ic=Lf.divIcon({className:'mq59-portal',html:`<i></i>${TENT_SVG}`,iconSize:[56,56],iconAnchor:[28,28],popupAnchor:[0,-24]});
+  const mk=Lf.marker([hq[0]-0.0006,hq[1]-0.00045],{icon:ic,zIndexOffset:520,title:'Mond Mini Land'}).bindPopup(portalPop());mk.on('popupopen',()=>{try{mk.setPopupContent(portalPop())}catch(e){}});mk._mqMini=true;mk.addTo(map);markers.push(mk)}
+function wrapHq(){const _addHq=window.mqAddHq;if(!_addHq||_addHq._mini)return;const w=function(map,markers){const r=_addHq.apply(this,arguments);try{addMiniPortal(map,markers)}catch(e){}return r};w._mini=true;window.mqAddHq=w;
+  try{if(typeof leafletInstance!=='undefined'&&leafletInstance&&typeof refreshMarkers==='function')refreshMarkers()}catch(e){}}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',wrapHq);else setTimeout(wrapHq,0);   /* after the other map scripts (portals load later) */
 window.mqMini={fit:()=>fit(),view:()=>V,visitView:()=>VV,call,cam,tap,setMode:(m,k)=>{mode=m;if(k)pathKind=k;markTools();sheet()},tileAt:(x,y)=>tileAt(x,y),proj:(x,y)=>proj(x,y,0),agents:()=>agents,staff:()=>staffA,thumb,visit};
 })();

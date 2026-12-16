@@ -775,3 +775,23 @@ html[data-theme] .map-world .world-shortcut.mq57-l[data-k="gallery"]{--mqc:#FF8B
 .mq39-rev{margin:6px 0;padding:6px 10px;border-left:3px solid #7CFF6B;background:rgba(124,255,107,.08);border-radius:0 10px 10px 0;font-size:13px}.mq39-rev.bad{border-left-color:#FF5C8A;background:rgba(255,92,138,.08)}.mq39-rev cite{display:block;font-style:normal;font-size:11.5px;color:#FFD666;opacity:.85}
 .mq39-visit{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:4px 0 6px;padding:8px 10px;border-radius:12px;background:rgba(255,143,209,.15);border:1px solid #FF8FD1;font-size:13px}.mq39-visit button{min-height:34px;padding:4px 10px;border-radius:10px;border:0;background:#FF8FD1;color:#1a1250;font-weight:900}
 .mq39-park{height:min(62vh,440px)}
+/* build 59: placing things — the confirm bar sits on the map */
+.mq39-wrap{position:relative}
+.mq39-wrap .mq39-park{display:block;width:100%}
+.mq39-park{height:min(56vh,440px)}
+.mq39-over{display:none}
+.mq39-over.on{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:space-between;pointer-events:none;padding:8px}
+.mq39-ptop{align-self:center;max-width:92%;padding:6px 12px;border-radius:999px;background:rgba(10,20,60,.85);border:1px solid rgba(255,214,102,.6);color:#fff;font-size:12.5px;text-align:center;pointer-events:auto}
+.mq39-pstyles{display:flex;gap:5px;overflow-x:auto;margin-top:auto;margin-bottom:6px;padding:2px;pointer-events:auto}
+.mq39-pstyles button{flex:none;min-height:32px;padding:3px 10px;border-radius:999px;border:1px solid rgba(53,199,255,.6);background:rgba(10,20,60,.85);color:#fff;font-size:12px;font-weight:700}
+.mq39-pstyles button.on{background:#FF8FD1;border-color:#FF8FD1;color:#1a1250}
+.mq39-pbar{display:flex;gap:6px;pointer-events:auto}
+.mq39-pbar button{min-height:46px;min-width:46px;border-radius:14px;border:1px solid rgba(255,255,255,.35);background:rgba(10,20,60,.88);color:#fff;font-size:18px;font-weight:900}
+.mq39-pbar button.ok{flex:1;background:#7CFF6B;border-color:#7CFF6B;color:#0a1a4a;font-size:15px}
+.mq39-pbar button.ok:disabled{background:rgba(124,255,107,.25);color:rgba(255,255,255,.6);border-color:rgba(124,255,107,.4)}
+/* build 59: Mond Mini Land portal on the main map */
+.mq59-portal{background:none;border:0}
+.mq59-portal i{position:absolute;inset:2px;border-radius:50%;border:3px solid #FFD666;background:radial-gradient(circle,rgba(31,79,168,.9) 55%,rgba(31,79,168,.4));box-shadow:0 0 14px #FFD666,inset 0 0 10px rgba(255,214,102,.6);animation:mq59glow 2.4s ease-in-out infinite}
+.mq59-portal svg{position:absolute;left:11px;top:9px;width:34px;height:34px;filter:drop-shadow(0 2px 2px rgba(0,0,0,.4))}
+@keyframes mq59glow{50%{box-shadow:0 0 24px #FFD666,inset 0 0 14px rgba(255,214,102,.8)}}
+@media(prefers-reduced-motion:reduce){.mq59-portal i{animation:none}}
