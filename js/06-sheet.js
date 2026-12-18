@@ -87,7 +87,7 @@ async function pull(){
         const q={flyers:num(g.flyers),posters:num(g.posters),stickers:num(g.stickers)};
         if(q.flyers||q.posters||q.stickers){
           history('grant',(g.type==='pickup'?'Pickup approved · ':'Staff restock · ')+[q.flyers&&q.flyers+' flyers',q.posters&&q.posters+' posters',q.stickers&&q.stickers+' stickers'].filter(Boolean).join(', '),0);toast(g.type==='pickup'?'Pickup approved! Material added to your bag.':'Staff added material to your bag.')}
-        const p=num(g.points);if(p){history('grant',(g.note||'Admin adjustment'),p);if(g.type==='stars')starsGot+=p;else if(g.type==='photoweek')toast('⭐ '+(g.note||'Photo of the week!')+' +'+p+' Mondinos');else if(g.type!=='pickup')toast((p>0?'+':'')+p+' Mondinos from the circus team.')}
+        const p=num(g.points);if(p){history('grant',(g.note||'Admin adjustment'),p);if(g.type==='stars')starsGot+=p;else if(g.type==='undo')toast('↩︎ '+(g.note||'A delivery was removed.')+' '+p+' Mondinos');else if(g.type==='photoweek')toast('⭐ '+(g.note||'Photo of the week!')+' +'+p+' Mondinos');else if(g.type!=='pickup')toast((p>0?'+':'')+p+' Mondinos from the circus team.')}
         sy.applied.push(g.id);if(sy.applied.length>100)sy.applied.shift();changed=true}
       sy.ack.push(g.id)});
     if(starsGot)toast('⭐ Lunitos liked your sticker photo: +'+starsGot+' Mondinos');
