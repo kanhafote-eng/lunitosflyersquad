@@ -64,15 +64,18 @@ window.galleryScreen=function(){const again=currentView==='gallery'&&G.items.len
 const _g=go;go=function(v){if(v==='gallery'){try{window.mqHistPush&&mqHistPush(v)}catch(e){}G.items=[];G.next=null;return galleryScreen()}return _g.apply(this,arguments)};
 /* ---------- icon buttons on the left of the main screen ---------- */
 const SVG=p=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
-const LEFT=[
- {k:'drop',label:'Drop off flyers',attrs:{action:'mission',kind:'drop'},svg:SVG('<path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4"/><path d="M10 12h5M10 16h5"/>')},
- {k:'spot',label:'Spot a sticker',attrs:{action:'mission',kind:'spotted'},svg:SVG('<circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/><path d="m10.5 7.4 1 2 2.1.3-1.5 1.5.4 2.1-2-1-1.9 1 .4-2.1-1.5-1.5 2.1-.3z"/>')},
- {k:'discover',label:'Add a new place',attrs:{action:'mission',kind:'discover'},svg:SVG('<path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><path d="M12 7v6M9 10h6"/>')},
- {k:'gallery',label:'Sticker Gallery',attrs:{view:'gallery'},svg:SVG('<rect x="3" y="7" width="14" height="13" rx="2"/><path d="M7 4h12a2 2 0 0 1 2 2v11"/><path d="m3 17 4-4 4 4 2-2 4 4"/><circle cx="12.5" cy="11" r="1.2"/>')}];
+const QI=()=>window.mqQuickIcons||{};
+const LEFT=[   /* build 60: the same one-tap actions as the menu */
+ {k:'drop',label:'I left flyers',attrs:{view:'q-flyers'},svg:()=>QI().flyers},
+ {k:'poster',label:'I put up a poster',attrs:{view:'q-poster'},svg:()=>QI().poster},
+ {k:'stickers',label:'I stuck stickers',attrs:{view:'q-stickers'},svg:()=>QI().stickers},
+ {k:'spot',label:'I found a sticker',attrs:{view:'q-found'},svg:()=>QI().found},
+ {k:'discover',label:'Add a place',attrs:{view:'q-place'},svg:()=>QI().place},
+ {k:'gallery',label:'Sticker Gallery',attrs:{view:'gallery'},svg:()=>SVG('<rect x="3" y="7" width="14" height="13" rx="2"/><path d="M7 4h12a2 2 0 0 1 2 2v11"/><path d="m3 17 4-4 4 4 2-2 4 4"/><circle cx="12.5" cy="11" r="1.2"/>')}];
 function place(){if(currentView!=='map'&&currentView!=='menu')return;const host=document.querySelector('.map-world');if(!host)return;
   LEFT.forEach((x,i)=>{if(host.querySelector('.mq57-l[data-k="'+x.k+'"]'))return;
     const b=document.createElement('button');b.type='button';b.className='world-shortcut mq57-l';b.dataset.k=x.k;b.dataset.i=i;
-    Object.entries(x.attrs).forEach(([a,v])=>b.dataset[a]=v);b.setAttribute('aria-label',x.label);b.title=x.label;b.innerHTML=x.svg;
+    Object.entries(x.attrs).forEach(([a,v])=>b.dataset[a]=v);b.setAttribute('aria-label',x.label);b.title=x.label;b.innerHTML=x.svg()||'';
     b.addEventListener('click',()=>{try{window.mqDiag&&mqDiag('tap',x.k==='gallery'?'gallery':x.k==='spot'?'spotted':x.k,'left')}catch(e){}});
     host.appendChild(b)})}
 const _go=go;go=function(){const r=_go.apply(this,arguments);setTimeout(place,30);return r};

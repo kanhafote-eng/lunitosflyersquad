@@ -795,3 +795,61 @@ html[data-theme] .map-world .world-shortcut.mq57-l[data-k="gallery"]{--mqc:#FF8B
 .mq59-portal svg{position:absolute;left:11px;top:9px;width:34px;height:34px;filter:drop-shadow(0 2px 2px rgba(0,0,0,.4))}
 @keyframes mq59glow{50%{box-shadow:0 0 24px #FFD666,inset 0 0 14px rgba(255,214,102,.8)}}
 @media(prefers-reduced-motion:reduce){.mq59-portal i{animation:none}}
+/* build 60: one-tap actions — left icons on the map and the quick screens */
+html[data-theme] .map-world .world-shortcut.mq57-l[data-i="4"]{top:322px!important}
+html[data-theme] .map-world .world-shortcut.mq57-l[data-i="5"]{top:372px!important}
+html[data-theme] .map-world .world-shortcut.mq57-l[data-k="poster"]{--mqc:#FF9F5A}
+html[data-theme] .map-world .world-shortcut.mq57-l[data-k="stickers"]{--mqc:#5CF2C8}
+html[data-theme] .map-world .world-shortcut.mq57-l[data-k="discover"]{--mqc:#7FD8FF}
+.q-card{--qc:#FFD666}
+.q-head{display:flex;gap:12px;align-items:center;margin:8px 0 12px}
+.q-head h1{margin:0;font-size:24px;line-height:1.1;color:var(--qc)}
+.q-head p{margin:4px 0 0;font-size:14px;opacity:.9}
+.q-ic{flex:none;display:grid;place-items:center;width:52px;height:52px;border-radius:16px;border:2px solid var(--qc);color:var(--qc);box-shadow:0 0 14px color-mix(in srgb,var(--qc) 45%,transparent)}
+.q-ic svg{width:28px;height:28px}
+.q-h{margin:16px 0 8px;font-size:15px;letter-spacing:.02em}
+.q-mapbox{border-radius:16px;overflow:hidden;border:1px solid rgba(255,255,255,.2)}
+.q-map{height:190px;width:100%;background:#0a1a4a}
+.q-me i{display:block;width:22px;height:22px;border-radius:50%;background:#35C7FF;border:3px solid #fff;box-shadow:0 0 0 6px rgba(53,199,255,.3)}
+.q-status{margin:8px 0 4px;font-size:14px}.q-status.warn{color:#FFB3C4}.q-status small{opacity:.7}
+.q-hint{margin:6px 0;font-size:12.5px;opacity:.8}
+.q-chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.q-chip{min-height:42px;padding:6px 12px;border-radius:999px;border:1px solid rgba(255,255,255,.3);background:rgba(10,26,74,.55);color:#fff;font:inherit;font-size:14px;font-weight:700;text-align:left;cursor:pointer}
+.q-chip small{opacity:.7;font-weight:600;margin-left:4px}
+.q-chip.on{background:var(--qc);border-color:var(--qc);color:#0a1a4a}
+.q-link{display:inline-block;margin:4px 0;padding:6px 0;background:none;border:0;color:#9fd0ff;font:inherit;font-size:13.5px;font-weight:700;text-decoration:underline;cursor:pointer;text-align:left}
+.q-search input{width:100%;min-height:44px;padding:8px 12px;border-radius:12px;border:1px solid rgba(255,255,255,.3);background:rgba(0,0,0,.25);color:#fff;font:inherit}
+.q-search ul{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:4px;max-height:260px;overflow:auto}
+.q-search li button{width:100%;display:flex;flex-direction:column;align-items:flex-start;gap:1px;padding:8px 10px;border-radius:10px;border:1px solid rgba(255,255,255,.15);background:rgba(10,26,74,.5);color:#fff;font:inherit;text-align:left}
+.q-search li small{opacity:.7;font-size:12px}
+.q-qty{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.q-n{min-width:58px;min-height:52px;border-radius:14px;border:2px solid rgba(255,255,255,.3);background:rgba(10,26,74,.55);color:#fff;font:inherit;font-size:20px;font-weight:900}
+.q-n.on{background:var(--qc);border-color:var(--qc);color:#0a1a4a}
+.q-step{display:inline-flex;align-items:center;gap:8px;margin-left:auto}
+.q-step button{width:44px;height:44px;border-radius:50%;border:1px solid rgba(255,255,255,.35);background:rgba(10,26,74,.55);color:#fff;font-size:20px;font-weight:900}
+.q-step b{min-width:36px;text-align:center;font-size:20px}
+.q-photo{display:flex;align-items:center;gap:10px;margin:14px 0 4px;padding:10px 12px;border-radius:16px;border:1px dashed rgba(255,255,255,.35);background:rgba(10,26,74,.4);cursor:pointer;position:relative}
+.q-photo input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.q-photo span{display:grid;place-items:center;width:40px;height:40px}.q-photo span svg{width:30px;height:30px}
+.q-photo img{width:56px;height:56px;object-fit:cover;border-radius:10px}
+.q-photo small{margin-left:auto;color:var(--qc);font-weight:800}
+.q-photo.big{flex-direction:column;justify-content:center;min-height:170px;border:2px dashed var(--qc);text-align:center}
+.q-photo.big span{width:64px;height:64px}.q-photo.big span svg{width:52px;height:52px}
+.q-photo.big img{width:100%;height:auto;max-height:240px;object-fit:contain}
+.q-photo.big b{font-size:17px}
+.q-field{display:grid;gap:6px;margin:12px 0}.q-field span{font-weight:800;font-size:15px}.q-field small{font-weight:600;opacity:.7}
+.q-field input{min-height:48px;padding:8px 12px;border-radius:12px;border:1px solid rgba(255,255,255,.3);background:rgba(0,0,0,.25);color:#fff;font:inherit;font-size:16px}
+.q-why{min-height:18px;margin:14px 0 6px;font-size:13px;color:#FFB3C4}
+.q-done{width:100%;min-height:56px;font-size:18px}
+.q-done:disabled{opacity:.5}
+.q-steps{margin:6px 0 10px;padding-left:22px;display:grid;gap:10px}.q-steps li>b{display:block;font-size:16px}.q-steps li span{font-size:14px;opacity:.9}
+.q-points{list-style:none;margin:0;padding:0;display:grid;gap:6px}.q-points li small{display:block;opacity:.75}
+.q-go{display:inline-flex;align-items:center;gap:8px}.q-go svg{width:20px;height:20px}
+.q-row{margin:14px 0 6px}
+/* build 60: today's goal on the main screen */
+.mq60-today{position:absolute;left:12px;bottom:104px;z-index:640;display:flex;align-items:center;gap:4px;width:min(340px,calc(100% - 84px));padding:4px;border-radius:18px;background:rgba(10,20,60,.9);border:1.5px solid #FFD666;box-shadow:0 0 16px rgba(255,214,102,.35)}
+.mq60-go{flex:1;min-width:0;display:flex;align-items:center;gap:8px;padding:6px 8px;border:0;background:none;color:#fff;font:inherit;text-align:left;cursor:pointer}
+.mq60-go span:not(.mq60-ic){display:flex;flex-direction:column;min-width:0}.mq60-go small{font-size:10.5px;letter-spacing:.08em;color:#FFD666;font-weight:800}.mq60-go b{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mq60-ic{flex:none;display:grid;place-items:center;width:34px;height:34px;border-radius:11px;background:rgba(255,214,102,.15);color:#FFD666}.mq60-ic svg{width:22px;height:22px}
+.mq60-go i{margin-left:auto;font-style:normal;font-size:22px;color:#FFD666}
+.mq60-x{flex:none;width:34px;height:34px;border-radius:50%;border:0;background:rgba(255,255,255,.08);color:#fff;font-size:14px;cursor:pointer}
