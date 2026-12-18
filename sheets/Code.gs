@@ -91,7 +91,7 @@ function doPost(e){
 
 var ACTION_ROLE = { sync:'player', pull:'player',
   staffLookup:'staff', staffQr:'staff', qrClaim:'player', arcadeStart:'player', arcadeEnd:'player', arcadeTop:'player', arcadeInfo:'player', adminMenu:'admin', adminMenuSave:'admin', passStart:'player', passJoin:'player', passBeat:'player', miniLoad:'player', miniPrice:'player', miniBuild:'player', miniPath:'player', miniDemolish:'player', miniBuyLot:'player', miniClear:'player', miniShow:'player', miniStaff:'player', parkTop:'player', parkVisit:'player', adminDiag:'admin', adminDiagClear:'admin', staffGrant:'staff', staffRedemptions:'staff', staffHandle:'staff',
-  adminGet:'admin', adminSave:'admin', adminPlayers:'admin', adminSetTrust:'admin', adminReviewPlace:'admin', adminGrant:'admin', adminLog:'admin', adminStats:'admin', adminPlayerSave:'admin', adminPlayerDelete:'admin', adminPhotoDelete:'admin', adminSightOrphans:'admin', adminSightDelete:'admin',
+  adminGet:'admin', adminSave:'admin', adminPlayers:'admin', adminSetTrust:'admin', adminReviewPlace:'admin', adminGrant:'admin', adminLog:'admin', adminStats:'admin', adminPlayerSave:'admin', adminPlayerDelete:'admin', adminPhotoDelete:'admin', adminDrops:'admin', adminDropUndo:'admin', adminSightOrphans:'admin', adminSightDelete:'admin',
   presenceSync:'player', placeEdit:'player', playerRestore:'player', staffPickups:'staff', staffPickupHandle:'staff', adminImportPlaces:'admin',
   photoUpload:'player', staffSetAge:'staff', adminPhotos:'admin', adminPhotoPick:'admin',
   adminBanner:'admin', adminBannerStop:'admin', adminBanners:'admin',
@@ -819,7 +819,7 @@ var EUROPE_ = ['albania','andorra','austria','belarus','belgium','belgique','bos
 var CFGDEF_ = {'points.pickup':5,'points.discover':10,'points.deliverPerItem':0.2,'points.posterPerItem':20,'points.stickerPerItem':1,'points.deliveryPhoto':2,'points.discoverPhoto':2,'points.spottedPhoto':2,'points.rating':1,'points.flyerHotMultiplier':0.5,'points.route':15,
   'spotted.baseBerlin':5,'spotted.baseGermany':8,'spotted.baseEurope':12,'spotted.max':20,'spotted.maxDistanceKm':10000,'spotted.scalePerKm':0.0015,
   'pickup.flyers':30,'pickup.posters':6,'pickup.stickers':12,'pickup.expiryDays':15,'pickup.expiryPenalty':5,'regularity.days':3,'regularity.windowDays':7,'regularity.bonus':5,
-  'points.photoStar':1,'photo.starCap':20,'points.photoWeek':20,'initialInventory.flyers':30,'initialInventory.posters':6,'initialInventory.stickers':12};
+  'limits.flyersPerDay':300,'limits.postersPerDay':20,'limits.stickersPerDay':100,'points.photoStar':1,'photo.starCap':20,'points.photoWeek':20,'initialInventory.flyers':30,'initialInventory.posters':6,'initialInventory.stickers':12};
 var CFGMAP_ = null;
 function cfg_(k){
   if(!CFGMAP_){ CFGMAP_ = {}; try{ table_('Config').rows.forEach(function(r){ CFGMAP_[String(r.Key)] = r.Value; }); }catch(e){} }
@@ -928,9 +928,11 @@ var ACT_ = {
     var pid = clean_(it.placeId,40); if(!/^[\w-]{1,40}$/.test(pid)) throw new Error('Place not found.');
     var q = qty_(it[mat], 500); if(!q) throw new Error('Enter a positive quantity.');
     var pl = findRow_('Places','id',pid); if(pl && (!bool_(pl.active) || String(pl.status)==='flagged')) throw new Error('This place is temporarily unavailable.');
-    if(S.inv[mat] < q) throw new Error('Only '+S.inv[mat]+' '+mat+' available. Collect more at the material tent.');
-    var today = dayKey_(), rows = table_('World').rows;
-    if(rows.filter(function(r){ return r.Kind==='drop' && r.PlayerCode===ctx.code && String(r.At).slice(0,10)===today; }).length >= 60) throw new Error('That is plenty for today, Lunito!');
+    // build 60: no material bag any more. Anyone can tell us where they left material; daily limits keep it fair and the admin can undo a delivery.
+    var today = dayKey_(), rows = table_('World').rows, mineToday = rows.filter(function(r){ return r.Kind==='drop' && r.PlayerCode===ctx.code && String(r.At).slice(0,10)===today && !bool_(r.Hidden); });
+    if(mineToday.length >= 60) throw new Error('That is plenty for today, Lunito!');
+    var col = mat.charAt(0).toUpperCase()+mat.slice(1), doneToday = mineToday.reduce(function(a,r){ return a + (Number(r[col])||0); }, 0), cap = cfg_('limits.'+mat+'PerDay');
+    if(doneToday + q > cap) throw new Error(doneToday>=cap ? 'That is plenty of '+mat+' for today, Lunito! Come back tomorrow.' : 'Today you can log '+(cap-doneToday)+' more '+mat+'.');
     var pts = 0, repeat = false, hot = false;
     if(mat==='flyers'){
       var per = cfg_('points.deliverPerItem'), now = Date.now();
@@ -945,10 +947,10 @@ var ACT_ = {
     } else pts = q*cfg_(mat==='stickers' ? 'points.stickerPerItem' : 'points.posterPerItem');
     if(it.photo && mat==='posters') pts += cfg_('points.deliveryPhoto');
     pts = carry_(S, pts);
-    S.inv[mat] -= q; S.dist[mat] += q;
+    S.inv[mat] = Math.max(0, S.inv[mat]-q); S.dist[mat] += q;
     var left = q; S.bt.forEach(function(b){ if(b.expired || left<=0) return; var av=Math.max(0,(b.taken[mat]||0)-(b.delivered[mat]||0)), t=Math.min(left,av); b.delivered[mat]=(b.delivered[mat]||0)+t; left-=t; });
     var got = award_(S, pts, {}, ev);
-    var o = {Id:clean_(it.id,40),Kind:'drop',PlaceId:pid,Nick:ctx.nick,PlayerCode:ctx.code,Flyers:0,Posters:0,Stickers:0,At:new Date().toISOString(),Rep:repeat};
+    var o = {Id:clean_(it.id,40),Kind:'drop',PlaceId:pid,Nick:ctx.nick,PlayerCode:ctx.code,Flyers:0,Posters:0,Stickers:0,At:new Date().toISOString(),Rep:repeat,Text:'pts:'+got};
     o[mat.charAt(0).toUpperCase()+mat.slice(1)] = q; appendObj_('World', o);
     return {points:got, repeat:repeat, hot:hot};
   },
@@ -1487,6 +1489,26 @@ HANDLERS.adminPhotoDelete = function(req){
   if(/^ph-/.test(id)) sightRemove_(id.slice(3));                       // the sighting on the map goes too
   else { if(r.FileId) DriveApp.getFileById(r.FileId).setTrashed(true); NativeSQL.run('delete from "Photos" where "PhotoId"=$1', [r.PhotoId]); }
   return {ok:true};
+};
+// build 60: deliveries are trusted; the admin sees the latest ones and can undo one (the Mondinos it gave are taken back)
+HANDLERS.adminDrops = function(req){
+  var places = {}; table_('Places').rows.forEach(function(r){ places[r.id] = String(r.name||''); });
+  var items = table_('World').rows.filter(function(r){ return r.Kind==='drop'; }).slice(-150).reverse().map(function(r){
+    var m = /^pts:([\d.]+)/.exec(String(r.Text||''));
+    return {id:String(r.Id), nick:String(r.Nick||''), pid:pid_(r.PlayerCode), place:places[r.PlaceId]||String(r.PlaceId||''), flyers:Number(r.Flyers)||0, posters:Number(r.Posters)||0, stickers:Number(r.Stickers)||0,
+      at:ms_(r.At), pts:m ? Number(m[1]) : null, hidden:bool_(r.Hidden)}; });
+  return {ok:true, items:items};
+};
+HANDLERS.adminDropUndo = function(req){
+  var w = findRow_('World','Id',clean_(req.id,40)); if(!w || w.Kind!=='drop') throw new Error('Delivery not found.');
+  if(bool_(w.Hidden)) return {ok:true, already:true};
+  setCells_('World', w._row, {Hidden:true});
+  var m = /^pts:([\d.]+)/.exec(String(w.Text||'')), pts = m ? Math.round(Number(m[1])) : 0, row = findRow_('Players','Code',w.PlayerCode);
+  if(pts>0 && row){ var S = stateOf_(row); S.w = Math.max(0, S.w-pts); S.e = Math.max(0, S.e-pts); saveState_(row, S);
+    appendObj_('Grants',{GrantId:'U'+Date.now().toString(36)+Math.floor(Math.random()*1e5).toString(36), PlayerCode:w.PlayerCode, Type:'undo', Flyers:0, Posters:0, Stickers:0, Points:-pts,
+      Note:'The circus team removed one of your deliveries.', By:'admin', CreatedAt:now_(), Applied:false}); }
+  CacheService.getScriptCache().remove('rank');
+  return {ok:true, pts:pts};
 };
 // build 56: small photos still on the map whose full photo was deleted before (or never arrived)
 HANDLERS.adminSightOrphans = function(){
