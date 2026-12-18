@@ -9,6 +9,7 @@ const NAV=[
  {id:'Flags',label:'Reports',icon:'flag',group:'People'},
  {id:'Pickups',label:'Pickups',icon:'box',group:'Desk'},
  {id:'Log',label:'Activity',icon:'list',group:'Desk'},
+ {id:'Drops',label:'Deliveries',icon:'box',group:'Desk'},
  {id:'Rewards',label:'Prizes',icon:'gift',group:'Game'},
  {id:'Cosmetics',label:'Outfits',icon:'shirt',group:'Game'},
  {id:'Gadgets',label:'Gadgets',icon:'tool',group:'Game'},
@@ -23,7 +24,7 @@ const NAV=[
  {id:'Menu',label:'Game menu',icon:'list',group:'Content'},
  {id:'Banners',label:'Announcements',icon:'mega',group:'Content'},
  {id:'Photos',label:'Photos',icon:'photo',group:'Content'}];
-const SUB={Menu:'Order, groups and visibility of the buttons in the game’s Moon menu. Players get the change within a minute.',Health:'Is the game working? Problems from players’ phones and from the server, last 30 days.',PickupQR:'Printable QR codes players scan themselves to pick up material.',Shows:'The next Zirkus Mond shows, read from zirkusmond.de every hour.',PickupPoints:'Where players can collect flyers. Zirkus Mond HQ is always the biggest pin.',dashboard:'How the game is going right now.',Players:'Find, edit, block or remove players.',Chat:'Moon chat settings and latest messages.',Flags:'Places that players reported.',Pickups:'Material requests waiting for approval.',Log:'The latest things players did.',Rewards:'Prizes players can ask for.',Cosmetics:'Outfits players can buy or find in chests.',Gadgets:'Gadgets crafted with minerals.',Config:'Points and rules. Change only the Value column.',Combos:'Bonus points for milestones.',Ranks:'Ranks and the Mondinos needed.',Places:'Where flyers can be left. New places show up here to check.',News:'News shown to players.',Banners:'Announcements on every player’s main screen.',Photos:'Sticker photos players shared, and the space they use.'};
+const SUB={Drops:'Flyers, posters and stickers players say they left. Undo one that looks wrong: its Mondinos are taken back.',Menu:'Order, groups and visibility of the buttons in the game’s Moon menu. Players get the change within a minute.',Health:'Is the game working? Problems from players’ phones and from the server, last 30 days.',PickupQR:'Printable QR codes players scan themselves to pick up material.',Shows:'The next Zirkus Mond shows, read from zirkusmond.de every hour.',PickupPoints:'Where players can collect flyers. Zirkus Mond HQ is always the biggest pin.',dashboard:'How the game is going right now.',Players:'Find, edit, block or remove players.',Chat:'Moon chat settings and latest messages.',Flags:'Places that players reported.',Pickups:'Material requests waiting for approval.',Log:'The latest things players did.',Rewards:'Prizes players can ask for.',Cosmetics:'Outfits players can buy or find in chests.',Gadgets:'Gadgets crafted with minerals.',Config:'Points and rules. Change only the Value column.',Combos:'Bonus points for milestones.',Ranks:'Ranks and the Mondinos needed.',Places:'Where flyers can be left. New places show up here to check.',News:'News shown to players.',Banners:'Announcements on every player’s main screen.',Photos:'Sticker photos players shared, and the space they use.'};
 const nf=n=>Number(n||0).toLocaleString('en-GB');
 const fmtB=b=>{b=Number(b)||0;return b<1024?b+' B':b<1048576?(b/1024).toFixed(0)+' KB':b<1073741824?(b/1048576).toFixed(1)+' MB':(b/1073741824).toFixed(2)+' GB'};
 const ago=v=>{const t=new Date(v).getTime();if(!t)return'–';const m=Math.round((Date.now()-t)/60000);return m<2?'just now':m<60?m+' min ago':m<1440?Math.round(m/60)+' h ago':Math.round(m/1440)+' d ago'};
@@ -44,7 +45,7 @@ function boot(){
  Shell.mount({title:'Admin',items:NAV,onSignOut:()=>{Api.clear();login()},
   onReload:async()=>{try{await load();render();toast('Reloaded')}catch(x){toast(x.message,1)}},
   onSelect:(id,pg,it)=>{tab=id;pg.innerHTML=`<div class="page-head"><div><h1>${esc(it.label)}</h1><p class="sub">${esc(SUB[id]||'')}</p></div></div><div id="body"></div>`;badges();
-   const V={Menu:menuView,Health:healthView,dashboard:dashboard,Players:players,Pickups:pickupsView,Log:logView,Photos:photosView,Banners:bannersView,PickupPoints:pointsView,Shows:showsView,PickupQR:()=>QrPanel.view($('#body')),Chat:chatView,Flags:flagsView};
+   const V={Drops:dropsView,Menu:menuView,Health:healthView,dashboard:dashboard,Players:players,Pickups:pickupsView,Log:logView,Photos:photosView,Banners:bannersView,PickupPoints:pointsView,Shows:showsView,PickupQR:()=>QrPanel.view($('#body')),Chat:chatView,Flags:flagsView};
    (V[id]||editor)()}});
  Shell.start()}
 
@@ -213,6 +214,11 @@ function deletePlayer(r){
  m.querySelector('#d-c').oninput=e=>{go.disabled=e.target.value.trim().toLowerCase()!==String(r.Name).trim().toLowerCase()};
  go.onclick=async()=>{go.disabled=true;try{await Api.call('adminPlayerDelete',{code:r.Code,confirm:m.querySelector('#d-c').value,block:m.querySelector('#d-bl').checked});toast('Player deleted');await load();m.remove();badges();players()}catch(e){toast(e.message,1);go.disabled=false}}}
 
+/* ---------- build 60: deliveries (no material bag any more, so the team checks here) ---------- */
+async function dropsView(){const b=$('#body');b.innerHTML='<div class="card"><p class="hint">Loading…</p></div>';let r;try{r=await Api.call('adminDrops')}catch(e){b.innerHTML=`<div class="card"><p class="hint">${esc(e.message)}</p></div>`;return}
+ const what=d=>[d.flyers?d.flyers+' flyers':'',d.posters?d.posters+' poster'+(d.posters>1?'s':''):'',d.stickers?d.stickers+' sticker'+(d.stickers>1?'s':''):''].filter(Boolean).join(', ');
+ b.innerHTML=`<div class="card"><p class="hint">Latest ${r.items.length} deliveries. Players can log up to the daily limits in Points & rules (limits.*PerDay).</p><div class="grid"><table><tr><th>When</th><th>Player</th><th>What</th><th>Where</th><th>Mondinos</th><th></th></tr>${r.items.map(d=>`<tr${d.hidden?' style="opacity:.45"':''}><td>${esc(ago(d.at))}</td><td>${esc(d.nick)} <span class="hint">${esc(d.pid)}</span></td><td>${esc(what(d))}</td><td>${esc(d.place)}</td><td>${d.pts==null?'–':nf(d.pts)}</td><td>${d.hidden?'<span class="hint">Undone</span>':`<button class="alt sm" data-undo="${esc(d.id)}">Undo</button>`}</td></tr>`).join('')||'<tr><td colspan="6" class="hint">No deliveries yet.</td></tr>'}</table></div></div>`;
+ b.querySelectorAll('[data-undo]').forEach(x=>x.onclick=async()=>{if(!confirm('Undo this delivery? The player loses the Mondinos it gave.'))return;try{const q=await Api.call('adminDropUndo',{id:x.dataset.undo});toast(q.pts?'Undone: '+q.pts+' Mondinos taken back':'Undone');dropsView()}catch(e){toast(e.message,1)}})}
 /* ---------- photos ---------- */
 let phPick=false;
 async function photosView(){
