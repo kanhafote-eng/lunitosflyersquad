@@ -13,10 +13,10 @@ const fmt=n=>Math.round(n).toLocaleString('en-GB');
 const starsTxt=n=>{const r=Math.round(n*2)/2;return '★'.repeat(Math.floor(r))+(r%1?'⯪':'')+'☆'.repeat(5-Math.ceil(r))};
 const ICON={tent_s:'🎪',tent_kids:'🧸',tent_m:'🎪',spiegel:'🪞',stage:'🎸',bigtop:'🎪',carousel:'🎠',trampoline:'🤸',teacups:'☕',swings:'🌀',bumper:'🚗',mirrors:'🔮',ghost:'👻',wheel:'🎡',coaster:'🎢',
   popcorn:'🍿',floss:'🍭',pretzel:'🥨',crepes:'🥞',curry:'🌭',drinks:'🥤',icecream:'🍦',gen_s:'⚡',gen_l:'⚡',solar:'☀️',speakers:'🔊',lights:'💡',garland:'✨',toilets:'🚻',toilet_a:'♿',bin:'🗑',bench:'🪑',kiosk:'ℹ️',firstaid:'⛑',
-  hedge:'🌿',flowers:'🌼',tree:'🌳',lamp:'🏮',flag:'🚩',fountain:'⛲',clown_statue:'🤡',star_statue:'⭐',moon_garden:'🌙',dock:'⛵',oldtree:'🌳',ruins:'🏚'};
+  billboard:'🪧',showbooth:'🎟',hedge:'🌿',flowers:'🌼',tree:'🌳',lamp:'🏮',flag:'🚩',fountain:'⛲',clown_statue:'🤡',star_statue:'⭐',moon_garden:'🌙',dock:'⛵',oldtree:'🌳',ruins:'🏚'};
 async function call(action,extra){if(busy)return null;busy=true;bar();let r=null;
   try{r=await mqPost(Object.assign({action,player:{code:state.user.code,name:state.user.name}},window.__mqMiniNow?{now:window.__mqMiniNow}:{},extra||{}));
-    if(r&&r.mm!=null){V=r;loadedAt=Date.now();if(!r.ok&&r.error)toast(r.error)}else if(r&&/Unknown player/.test(r.error||'')&&action==='miniLoad'){setTimeout(()=>{if(currentView==='mini'&&!V)call('miniLoad')},4000)}else toast((r&&r.error)||'Could not reach the circus. Try again.')}
+    if(r&&r.mm!=null){V=r;loadedAt=Date.now();if(!r.ok&&r.error)toast(r.error);if(r.state){try{window.mqEcon&&mqEcon.adopt(r.state)}catch(e){}}if(r.arcade>0)toast('🎮 +'+fmt(r.arcade)+' Micro Mondis from the arcade!')}else if(r&&/Unknown player/.test(r.error||'')&&action==='miniLoad'){setTimeout(()=>{if(currentView==='mini'&&!V)call('miniLoad')},4000)}else toast((r&&r.error)||'Could not reach the circus. Try again.')}
   catch(e){toast('Could not reach the circus. Try again.')}finally{busy=false;if(currentView==='mini'){paint();chronicle()}}return r}
 /* ---------- the park on a canvas: isometric tiles, 4 view angles, pinch to zoom ---------- */
 const TW=64,TH=32;
@@ -150,12 +150,41 @@ function drawDeco(b,f,t,ty){const n=night(),c=proj(b.x+f.w/2,b.y+f.h/2,0),z=Z();
   else if(ty==='dock'){const T=tileQ(b.x,b.y,f.w,f.h,4);poly(T,'#a06a3a','#6a4220');for(let i=1;i<4;i++)line(L(T[0],T[1],i/4),L(T[3],T[2],i/4),'#6a4220',1);const p=proj(b.x+f.w/2,b.y+f.h+.3,0);cx.fillStyle='#fff';cx.beginPath();cx.moveTo(p[0]-10*z,p[1]);cx.lineTo(p[0]+10*z,p[1]);cx.lineTo(p[0]+6*z,p[1]+4*z);cx.lineTo(p[0]-6*z,p[1]+4*z);cx.fill();line(p,[p[0],p[1]-16*z],'#6a4220',1.5);cx.fillStyle='#FFD666';cx.beginPath();cx.moveTo(p[0],p[1]-16*z);cx.lineTo(p[0]+9*z,p[1]-3*z);cx.lineTo(p[0],p[1]-3*z);cx.fill()}
   else if(ty==='ruins'){const k=b.clearing?Math.max(0,Math.min(1,(b.clearing-Date.now())/(6*36e5))):1;cx.globalAlpha=.4+.6*k;drawBox(sub(b,.2,.2),{w:.4,h:.4},30,'#8a8fa3','#6d7287','#5a5f73');drawBox(sub(b,1.3,1.2),{w:.4,h:.4},18,'#8a8fa3','#6d7287','#5a5f73');
     const p=proj(b.x+1,b.y+1,6);cx.fillStyle='#FF5FB0';cx.fillRect(p[0]-12*z,p[1]-6*z,24*z,10*z);cx.fillStyle='#1f4fa8';cx.fillRect(p[0]-12*z,p[1]-6*z,8*z,10*z);cx.globalAlpha=1}}
+/* ---------- build 61: Zirkus Mond shows in the park (billboards, ticket booth, an airship, the Chronicle) ---------- */
+function nextShow2(){try{const u=window.mqShows&&mqShows.upcoming();return u&&u.length?u[0]:null}catch(e){return null}}
+const showDay=t=>new Date(t).toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',timeZone:'Europe/Berlin'})+' · '+new Date(t).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',timeZone:'Europe/Berlin'});
+function fitText(s,w,size,weight){cx.font=`${weight||800} ${Math.max(5,Math.round(size))}px system-ui`;if(cx.measureText(s).width<=w)return s;while(s.length>3&&cx.measureText(s+'…').width>w)s=s.slice(0,-1);return s+'…'}
+function drawAd(b,f,t,ty){const z=Z(),ev=nextShow2(),n=night();
+  if(ty==='showbooth'){drawBox(sub(b,.15,.15),{w:.7,h:.7},18,'#FFD666','#1f4fa8','#18408a');const T=tileQ(b.x+.05,b.y+.05,.9,.9,22);for(let i=0;i<4;i++)poly([T[i],T[(i+1)%4],proj(b.x+.5,b.y+.5,32)],i%2?'#FFD666':'#FF5FB0');const p=proj(b.x+.5,b.y+.5,10);txt('🎟',[p[0],p[1]],10);return}
+  const along=f.w>=f.h,a=along?[b.x+.15,b.y+f.h/2]:[b.x+f.w/2,b.y+.15],e=along?[b.x+f.w-.15,b.y+f.h/2]:[b.x+f.w/2,b.y+f.h-.15];
+  const p1=proj(a[0],a[1],0),p2=proj(e[0],e[1],0);[p1,p2].forEach(p=>line(p,[p[0],p[1]-24*z],'#5a5f73',3*z));
+  const q=[proj(a[0],a[1],22),proj(e[0],e[1],22),proj(e[0],e[1],58),proj(a[0],a[1],58)];
+  cx.save();if(n){cx.shadowColor='#FFD666';cx.shadowBlur=14}poly(q,'#0a1a4a','#FFD666',2.5);cx.restore();
+  const mid=L(L(q[0],q[1],.5),L(q[3],q[2],.5),.5),w=Math.hypot(q[1][0]-q[0][0],q[1][1]-q[0][1])*.86;
+  cx.save();cx.textAlign='center';cx.fillStyle='#FFD666';cx.fillText(fitText(ev?ev.title:'ZIRKUS MOND',w,9*z,900),mid[0],mid[1]-4*z);cx.fillStyle='#fff';cx.fillText(fitText(ev?showDay(ev.dates[0]):'Shows all year',w,7*z,700),mid[0],mid[1]+7*z);cx.restore();
+  if(Math.sin(t/400)>0)dot(L(q[3],q[2],.08),2*z,'#FF5FB0')}
+let airBox=null;
+function drawAirship(t){airBox=null;const ev=nextShow2();if(!ev)return;const P=52000,k=(t%P)/P;if(k>.42)return;const u=k/.42,x=-260+(CW+520)*u,y=54+Math.sin(t/900)*5;
+  cx.save();cx.strokeStyle='rgba(255,255,255,.7)';cx.lineWidth=1;cx.beginPath();cx.moveTo(x-46,y+4);cx.lineTo(x-74,y+6);cx.stroke();
+  const label='★ '+fitText(ev.title,150,11,900)+' · '+new Date(ev.dates[0]).toLocaleDateString('en-GB',{day:'numeric',month:'short',timeZone:'Europe/Berlin'}),bw=Math.min(240,cx.measureText(label).width+18);
+  cx.font='900 11px system-ui';const bx=x-74-bw;cx.fillStyle='#FFD666';cx.beginPath();cx.moveTo(bx,y-6);cx.lineTo(bx+bw,y-6);cx.lineTo(bx+bw,y+16);cx.lineTo(bx,y+16);cx.lineTo(bx+8,y+5);cx.closePath();cx.fill();
+  cx.fillStyle='#0a1a4a';cx.textAlign='left';cx.fillText(label,bx+12,y+9);
+  const g=cx.createLinearGradient(0,y-16,0,y+16);g.addColorStop(0,'#e6eefc');g.addColorStop(1,'#8aa6d6');cx.fillStyle=g;cx.beginPath();cx.ellipse(x,y,46,16,0,0,7);cx.fill();
+  cx.fillStyle='#1f4fa8';cx.beginPath();cx.moveTo(x-40,y);cx.lineTo(x-56,y-14);cx.lineTo(x-50,y);cx.lineTo(x-56,y+14);cx.closePath();cx.fill();
+  cx.fillRect(x-10,y+14,20,7);cx.fillStyle='#FFD666';cx.font='900 9px system-ui';cx.textAlign='center';cx.fillText('ZIRKUS MOND',x,y+3);cx.restore();
+  airBox=[bx,y-20,x+50,y+24]}
+function showAd(){const ev=nextShow2();if(!ev)return;document.querySelectorAll('.mq39-pop').forEach(x=>x.remove());const d=document.createElement('div');d.className='mq39-pop';d.setAttribute('role','dialog');
+  d.innerHTML=`<div class="mq39-popbox mq39-ad">${ev.image?`<img src="${E(ev.image)}" alt="" loading="lazy">`:''}<small class="mq39-mast">NEXT AT ZIRKUS MOND</small><h3>${E(ev.title)}</h3><p>${ev.dates.slice(0,4).map(t=>E(showDay(t))).join('<br>')}</p>
+    ${ev.link?`<a class="button primary" href="${E(ev.link)}" target="_blank" rel="noopener">🎟 Tickets & info</a>`:''}<button type="button" class="button quiet">Back to the park</button></div>`;
+  document.body.appendChild(d);d.querySelector('button').onclick=()=>d.remove();d.onclick=e=>{if(e.target===d)d.remove()}}
+window.mqMiniAd=showAd;
 let ghostDraw=false;
 function drawBuilding(b,t,ghostA){const f=foot(b),d=CAT()[b.type]||{},ty=b.type;
   cx.globalAlpha=ghostA||1;ghostDraw=!!ghostA;
   if(TENT[ty])drawTent(b,f,t,ty);else if(ty==='stage')drawStage(b,f,t);else if(ty==='carousel')drawCarousel(b,f,t);else if(ty==='teacups')drawTeacups(b,f,t);else if(ty==='swings')drawSwings(b,f,t);
   else if(ty==='trampoline')drawTrampo(b,f,t);else if(ty==='bumper')drawBumper(b,f,t);else if(ty==='mirrors')drawMirrors(b,f,t);else if(ty==='ghost')drawGhost(b,f,t);else if(ty==='wheel')drawWheel(b,f,t);else if(ty==='coaster')drawCoaster(b,f,t);
   else if(FOOD[ty])drawFood(b,f,t,ty);else if(ty==='gen_s'||ty==='gen_l'||ty==='solar')drawPower(b,f,t,ty);else if(ty==='speakers')drawSpeaker(b,f,t);else if(ty==='lights')drawLights(b,f,t);else if(ty==='garland')drawGarland(b,f,t);
+  else if(ty==='billboard'||ty==='showbooth')drawAd(b,f,t,ty);
   else if(['bin','bench','toilets','toilet_a','kiosk','firstaid'].includes(ty))drawService(b,f,t,ty);else drawDeco(b,f,t,ty);
   cx.globalAlpha=1;ghostDraw=false;if(ghostA)return;const z=Z();
   if(b.broken){const p=proj(b.x+f.w/2,b.y+f.h/2,40);for(let k=0;k<3;k++){const s=((t/1500)+k/3)%1;cx.globalAlpha=(1-s)*.6;dot([p[0]+Math.sin(s*5+k)*8*z,p[1]-s*40*z],(5+s*8)*z,'#8a8fa3')}cx.globalAlpha=1;dot([p[0],p[1]+8*z],10*z,'#FF5C8A');txt('🔧',[p[0],p[1]+12*z],11)}
@@ -239,6 +268,7 @@ function draw(t){if(!cv||!D())return;const dt=Math.min(.06,(t-(lastT||t))/1000);
   items.sort((a,b)=>a.d-b.d).forEach(it=>{if(it.b)drawBuilding(it.b,t);else if(it.a)drawPerson(it.a,t);else if(it.s)drawStaff(it.s,t);
     else{const g=it.g,f=foot(g),ok=ghostOk();poly(tileQ(g.x,g.y,f.w,f.h,0),ok?'rgba(124,255,107,.35)':'rgba(255,92,138,.45)',ok?'#7CFF6B':'#FF5C8A',2);drawBuilding(Object.assign({linked:true},g),t,.6)}});
   if(n){cx.fillStyle='rgba(10,20,80,.12)';cx.fillRect(0,0,CW,CH)}
+  drawAirship(t);
   if((D().power||{}).ratio<1&&!VV){cx.fillStyle='rgba(255,92,138,.85)';cx.font='800 11px system-ui';cx.textAlign='left';cx.fillText('⚡ Not enough power',10,CH-10)}}
 function loop(t){raf=0;if(currentView!=='mini'||tab!=='park'||!cv||!document.body.contains(cv))return;try{draw(t)}catch(e){console.warn(e)}raf=requestAnimationFrame(loop)}
 function ghostOk(){if(!ghost)return false;const f=foot(ghost),O=occ(),d=CAT()[ghost.type];for(let x=0;x<f.w;x++)for(let y=0;y<f.h;y++){const X=ghost.x+x,Y=ghost.y+y,o=owned(X,Y);if(!o||O[X+','+Y]||(d.lot&&o!==d.lot))return false}return true}
@@ -254,6 +284,7 @@ function hook(){const ptr=new Map();let start=null,moved=false,pinch=null;
       if(mode==='paths'||mode==='erase')addPaint(p);else if(mode==='place'&&ghost)dragGhost(p);else if(moved){cam.px=start.px+p[0]-start.p[0];cam.py=start.py+p[1]-start.p[1]}}});
   const up=e=>{if(!ptr.has(e.pointerId))return;ptr.delete(e.pointerId);if(ptr.size)return;pinch=null;
     if((mode==='paths'||mode==='erase')&&paint1.length){const tiles=paint1.map(k=>k.split(',').map(Number));paint1=[];call('miniPath',{tiles,kind:mode==='erase'?'erase':pathKind==='p'?'paved':'gravel'});start=null;return}
+    if(!moved&&start&&airBox&&start.p[0]>=airBox[0]&&start.p[0]<=airBox[2]&&start.p[1]>=airBox[1]&&start.p[1]<=airBox[3]&&mode!=='place'){showAd();start=null;return}
     if(!moved&&start){const [x,y]=tileAt(start.p[0],start.p[1]);if(owned(x,y)||lotAt(x,y))tap(x,y)}start=null};
   cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
   cv.addEventListener('wheel',e=>{e.preventDefault();cam.z=Math.max(.3,Math.min(2.6,cam.z*(e.deltaY<0?1.1:.9)))},{passive:false})}
@@ -291,6 +322,8 @@ function sheet(){over();const el=document.querySelector('.mq39-sheet');if(!el||!
     el.innerHTML=`<div class="mq39-item"><b>🏞 ${E(l.name)}</b><small>${l.w}×${l.h} tiles of land.${l.canal?' By the canal: the water makes the park prettier.':''}</small><div class="mq39-act">${l.open?(V.rating<l.need?`<button type="button" disabled>Needs a ${l.need}★ park</button>`:`<button type="button" class="on" data-lot="${l.id}" ${V.mm<l.cost?'disabled':''}>Buy for ${fmt(l.cost)} MM</button>`):'<button type="button" disabled>Buy the land next to it first</button>'}</div></div>`;
     const bl=el.querySelector('[data-lot]');if(bl)bl.onclick=()=>{if(confirm('Buy '+l.name+' for '+l.cost+' MM?')){sel=null;call('miniBuyLot',{lot:l.id})}};return}
   if(o&&typeof o==='object'){const d=C[o.type];
+    if(d.ad){const ev=nextShow2();el.innerHTML=`<div class="mq39-item"><b>${ICON[o.type]||'🎪'} ${E(d.name)}</b><small>${E(d.about)}</small>${ev?`<div class="mq39-hint">Next: <b>${E(ev.title)}</b> · ${E(showDay(ev.dates[0]))}</div><div class="mq39-act"><button type="button" class="on" data-ad>🎪 See the show</button><button type="button" data-demo>Remove (+${fmt(Math.floor(d.cost*V.cfg.refund))} MM)</button></div>`:`<div class="mq39-act"><button type="button" data-demo>Remove (+${fmt(Math.floor(d.cost*V.cfg.refund))} MM)</button></div>`}</div>`;
+      const ad=el.querySelector('[data-ad]');if(ad)ad.onclick=showAd;const dm=el.querySelector('[data-demo]');if(dm)dm.onclick=()=>{if(confirm('Remove the '+d.name+'?')){sel=null;call('miniDemolish',{id:o.id})}};return}
     if(o.type==='ruins'){el.innerHTML=`<div class="mq39-item"><b>🏚 ${E(d.name)}</b><small>${E(d.about)} Clear them: who knows what you will find.</small><div class="mq39-act">${o.clearing?`<button type="button" disabled>Clearing… ready in ${inT(o.clearing-Date.now())}</button>`:`<button type="button" class="on" data-clear>Clear the ruins (${V.cfg.ruinsHours} hours)</button>`}</div></div>`;const c=el.querySelector('[data-clear]');if(c)c.onclick=()=>call('miniClear',{id:o.id});return}
     const info=[d.fun?`🎉 Fun ${d.fun} · 👥 ${d.cap}/h`:'',d.food?`👥 Serves ${d.cap}/h`:'',d.wc?`🚻 ${d.wc} visitors/h`:'',d.kw?`⚡ Needs ${d.kw} kW`:'',d.make?`⚡ Makes ${d.make} kW${d.solar?' in daylight':''}`:'',d.upkeep?`💸 ${d.upkeep} MM/h`:'',d.beauty?`🌼 Beauty +${d.beauty}${d.night?` (+${d.night} at night)`:''}`:'',d.acc===true?'♿ Step-free':d.acc===false?'Not for wheelchairs':''].filter(Boolean).join(' · ');
     el.innerHTML=`<div class="mq39-item"><b>${ICON[o.type]||''} ${E(d.name)}</b><small>${E(d.about)}</small><div class="mq39-info">${info}</div><div>${bstatus(o,d)}</div>
@@ -315,7 +348,7 @@ function statsTab(){const f=V.f,A=V.access,mx=Math.max(1,...V.hours.map(h=>Math.
   return `<div class="mq39-item"><b>${starsTxt(V.rating)} ${V.rating.toFixed(1)} park rating</b><small>It moves slowly towards ${V.target.toFixed(1)}★, what the visitors feel right now. A better rating brings more people.</small>
    <div class="mq39-bars">${Object.keys(FN).map(k=>`<div class="mq39-bar"><span>${FN[k][0]} ${FN[k][1]}</span><i><u style="width:${Math.round(f[k]*100)}%;background:${f[k]>=.7?'#7CFF6B':f[k]>=.4?'#FFD666':'#FF5C8A'}"></u></i><b>${Math.round(f[k]*100)}</b></div>`).join('')}</div></div>
    <div class="mq39-item"><b>♿ Accessibility</b><ul class="mq39-checks"><li class="${A.paved>=.8?'ok':''}">Paved paths: ${Math.round(A.paved*100)}%</li><li class="${A.wca?'ok':''}">Accessible toilet</li><li class="${A.rest>=.7?'ok':''}">Benches to rest</li><li class="${A.step>=.6?'ok':''}">Step-free attractions: ${Math.round(A.step*100)}%</li><li class="${A.info?'ok':''}">Info kiosk or first aid</li></ul></div>
-   <div class="mq39-item"><b>👥 Visitors</b><small>Now about <b>${V.vis}</b> an hour (room for ${V.cap}). Last 24 hours: <b>${fmt(V.day.v)}</b> visitors, <b class="mq39-okk">+${fmt(V.day.inc)}</b> / <b class="mq39-warn">−${fmt(V.day.cost)}</b> MM. ${V.flyers?`Your real flyers bring +${V.flyers}% people.`:'Real flyers you drop in MondQuest bring more people.'}</small>
+   <div class="mq39-item"><b>👥 Visitors</b><small>Now about <b>${V.vis}</b> an hour (room for ${V.cap}). Last 24 hours: <b>${fmt(V.day.v)}</b> visitors, <b class="mq39-okk">+${fmt(V.day.inc)}</b> / <b class="mq39-warn">−${fmt(V.day.cost)}</b> MM. ${V.flyers?`Your real flyers bring +${V.flyers}% people.`:'Real flyers you drop in MondQuest bring more people.'}${V.ads?` Show billboards: +${V.ads}%.`:''}</small>
     <div class="mq39-chart">${V.hours.slice(-24).map(h=>`<span title="${new Date(h.h*36e5).getHours()}:00"><i style="height:${Math.round(h.inc/mx*100)}%"></i><u style="height:${Math.round(h.cost/mx*100)}%"></u></span>`).join('')}</div><small>Money in (yellow) and out (pink), hour by hour.</small></div>
    <div class="mq39-item"><b>⚡ Power</b><small>${fmt(V.power.make)} of ${V.power.need} kW${V.power.ratio<1?' — <span class="mq39-warn">not enough!</span>':''} · Upkeep ${V.upkeep} MM/h · Fair ticket about ${Math.round(V.fair)} MM</small></div>
    <h3 class="mq39-h">What visitors say</h3>${V.reviews.length?V.reviews.map(r=>`<blockquote class="mq39-rev ${r.good?'good':'bad'}">“${E(r.t)}”<cite>${'★'.repeat(r.s)}${'☆'.repeat(5-r.s)} ${E(r.by)}</cite></blockquote>`).join(''):'<p class="mq39-hint">No reviews yet: open the gates!</p>'}`}
@@ -329,7 +362,7 @@ function paint(){if(currentView!=='mini')return;
   const d=D(),T=[['park','🎪','Park'],['build','🔨','Build'],['staff','👷','Staff'],['stats','📊','Rating'],['parks','🌍','Parks']];
   shell(`<section class="mq39${busy?' busy':''}">${VV?`<div class="mq39-visit"><span>👀 Visiting <b>${E(VV.name||'a Lunito')}</b>’s park · <span class="mq39-st">${starsTxt(VV.rating)}</span></span><button type="button" data-back>Back to mine</button></div>`:''}
    <h2 class="mq39-title">Mond Mini Land</h2>
-   ${VV?'':`<div class="mq39-stats"><span title="Micro Mondis">💰 <b>${fmt(V.mm)}</b> MM</span><span title="Park rating" class="mq39-st">${starsTxt(V.rating)} <b>${V.rating.toFixed(1)}</b></span><span title="Visitors per hour">👥 <b>${V.vis}</b>/h</span>
+   ${VV?'':`<div class="mq39-stats"><button type="button" class="mq39-mm" data-bank title="Micro Mondis: tap to get more">💰 <b>${fmt(V.mm)}</b> MM <i>＋</i></button><span title="Park rating" class="mq39-st">${starsTxt(V.rating)} <b>${V.rating.toFixed(1)}</b></span><span title="Visitors per hour">👥 <b>${V.vis}</b>/h</span>
      <span class="mq39-ticket" title="Ticket for everything"><button type="button" data-price="-1" aria-label="Cheaper ticket">−</button>🎟 <b>${V.price}</b><button type="button" data-price="1" aria-label="Dearer ticket">+</button></span></div>
    ${V.mm<0?'<p class="mq39-warn mq39-box">You are short of Micro Mondis: you can’t build until tickets bring money in. The park stays open.</p>':''}`}
    <nav class="mq39-tabs mq39-t5" role="tablist">${T.map(([k,i,l])=>`<button type="button" role="tab" aria-selected="${tab===k}" class="${tab===k?'on':''}" data-tab="${k}" ${VV&&k!=='park'?'disabled':''}><span>${i}</span>${l}</button>`).join('')}</nav>
@@ -346,6 +379,7 @@ function paint(){if(currentView!=='mini')return;
     if(!raf)raf=requestAnimationFrame(loop)}
   root.querySelectorAll('[data-pick]').forEach(b=>b.onclick=()=>{const k=b.dataset.pick,M=V.map,at=pending||freeSpot(k);pending=null;tab='park';mode='place';sel=null;ghost={type:k,x:at[0],y:at[1],rot:0,show:k==='stage'?'music':k==='spiegel'?'cabaret':'clowns'};paint();
     const w=document.querySelector('.mq39-wrap');if(w)try{w.scrollIntoView({block:'center',behavior:'smooth'})}catch(e){w.scrollIntoView()}});
+  const bk2=root.querySelector('[data-bank]');if(bk2)bk2.onclick=bank;
   root.querySelectorAll('[data-staff]').forEach(b=>b.onclick=()=>call('miniStaff',{role:b.dataset.staff,n:(V.staff[b.dataset.staff]||0)+(+b.dataset.d)}));
   root.querySelectorAll('[data-visit]').forEach(b=>b.onclick=()=>visit(b.dataset.visit));
   root.querySelectorAll('[data-price]').forEach(b=>b.onclick=()=>{const T=V.cfg.ticket,p=Math.max(T.min,Math.min(T.max,V.price+(+b.dataset.price)));if(p!==V.price)call('miniPrice',{price:p})})}
@@ -356,8 +390,20 @@ function chronicle(){const C=V&&V.chron;if(!C)return;const key=V.now+':'+C.v+':'
     ${C.v?`<p>👥 <b>${fmt(C.v)}</b> visitors · <b>${net>=0?'+':''}${fmt(net)}</b> MM <small>(+${fmt(C.inc)} tickets, −${fmt(C.cost)} costs)</small></p><p>Park rating <b>${V.rating.toFixed(1)}★</b></p>`:''}
     ${C.capped?`<p><small>The park counts at most ${V.cfg.offlineHours} hours while you are away.</small></p>`:''}
     ${C.broke.length?`<p class="mq39-warn">🔧 Broke down: ${C.broke.map(E).join(', ')}</p>`:''}${C.fixed.length?`<p>✅ Repaired: ${C.fixed.map(E).join(', ')}</p>`:''}${(C.found||[]).map(f=>`<p>🏚 ${E(f)}</p>`).join('')}
-    ${C.rev?`<blockquote>“${E(C.rev.t)}” <cite>${'★'.repeat(C.rev.s)} ${E(C.rev.by)}</cite></blockquote>`:''}<button type="button">Back to the park</button></div>`;
-  document.body.appendChild(d);d.querySelector('button').onclick=()=>d.remove()}
+    ${C.rev?`<blockquote>“${E(C.rev.t)}” <cite>${'★'.repeat(C.rev.s)} ${E(C.rev.by)}</cite></blockquote>`:''}
+    ${(()=>{const ev=nextShow2();return ev?`<p class="mq39-adline">🎪 Next at Zirkus Mond: <b>${E(ev.title)}</b> · ${E(showDay(ev.dates[0]))} <button type="button" class="q-link" data-ad>See the show</button></p>`:''})()}<button type="button" data-close>Back to the park</button></div>`;
+  document.body.appendChild(d);d.querySelector('[data-close]').onclick=()=>d.remove();const ad=d.querySelector('[data-ad]');if(ad)ad.onclick=()=>{d.remove();showAd()}}
+/* ---------- build 61: the bank — Mondinos to Micro Mondis, and what the arcade gave ---------- */
+function bank(){const B=V&&V.bank;if(!B)return;document.querySelectorAll('.mq39-pop').forEach(x=>x.remove());const d=document.createElement('div');d.className='mq39-pop';d.setAttribute('role','dialog');
+  d.innerHTML=`<div class="mq39-popbox mq39-bank"><small class="mq39-mast">MOND MINI LAND BANK</small><h3>💰 ${fmt(V.mm)} Micro Mondis</h3>
+    <h4>Change Mondinos</h4><p class="mq39-hint">1 Mondino 🌙 = ${B.rate} Micro Mondis. You have <b>${fmt(B.wallet)} 🌙</b>. Today you can change ${B.left} more.</p>
+    <div class="mq39-packs">${B.packs.map(n=>`<button type="button" data-swap="${n}" ${n>B.left||n>B.wallet?'disabled':''}><b>${n} 🌙</b><small>→ ${fmt(n*B.rate)} MM</small></button>`).join('')}</div>
+    <p class="mq39-hint">Only this way round: Micro Mondis can’t become Mondinos.</p>
+    <h4>Play for Micro Mondis</h4><p class="mq39-hint">Every round of a mini-game pays Micro Mondis for your park, more for a better score. Today: <b>${fmt(B.arcadeToday)}/${fmt(B.arcadeCap)} MM</b>.</p>
+    <div class="mq39-act"><button type="button" class="on" data-arc>🎮 Open the Arcade</button><button type="button" data-close>Close</button></div></div>`;
+  document.body.appendChild(d);d.onclick=e=>{if(e.target===d)d.remove()};d.querySelector('[data-close]').onclick=()=>d.remove();
+  d.querySelector('[data-arc]').onclick=()=>{d.remove();go('menu');setTimeout(()=>{const b=document.getElementById('mq40-btn');if(b)b.click()},500)};
+  d.querySelectorAll('[data-swap]').forEach(b=>b.onclick=async()=>{const n=+b.dataset.swap;if(!confirm('Change '+n+' Mondinos into '+fmt(n*B.rate)+' Micro Mondis?'))return;d.remove();const r=await call('miniExchange',{n});if(r&&r.ok)toast('💰 +'+fmt(n*B.rate)+' Micro Mondis');bank()})}
 /* refresh now and then while the park is open */
 setInterval(()=>{if(currentView==='mini'&&!VV&&!busy&&mode==='view'&&!ghost&&Date.now()-loadedAt>120000&&!document.hidden)call('miniLoad')},30000);
 window.miniScreen=function(){const again=currentView==='mini'&&V&&Date.now()-loadedAt<60000;currentView='mini';paint();if(!busy&&!again)call('miniLoad')};
@@ -372,5 +418,5 @@ function addMiniPortal(map,markers){const Lf=window.L;if(!Lf||!Lf.divIcon)return
 function wrapHq(){const _addHq=window.mqAddHq;if(!_addHq||_addHq._mini)return;const w=function(map,markers){const r=_addHq.apply(this,arguments);try{addMiniPortal(map,markers)}catch(e){}return r};w._mini=true;window.mqAddHq=w;
   try{if(typeof leafletInstance!=='undefined'&&leafletInstance&&typeof refreshMarkers==='function')refreshMarkers()}catch(e){}}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',wrapHq);else setTimeout(wrapHq,0);   /* after the other map scripts (portals load later) */
-window.mqMini={fit:()=>fit(),view:()=>V,visitView:()=>VV,call,cam,tap,setMode:(m,k)=>{mode=m;if(k)pathKind=k;markTools();sheet()},tileAt:(x,y)=>tileAt(x,y),proj:(x,y)=>proj(x,y,0),agents:()=>agents,staff:()=>staffA,thumb,visit};
+window.mqMini={bank,showAd,fit:()=>fit(),view:()=>V,visitView:()=>VV,call,cam,tap,setMode:(m,k)=>{mode=m;if(k)pathKind=k;markTools();sheet()},tileAt:(x,y)=>tileAt(x,y),proj:(x,y)=>proj(x,y,0),agents:()=>agents,staff:()=>staffA,thumb,visit};
 })();
