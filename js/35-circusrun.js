@@ -18,7 +18,7 @@ how:'One finger: your Lunito runs by itself, tap anywhere to jump (hold for high
 levelsLabel:'Where to start',levelsNoSave:true,levelDefault:'continue',
 levels(){const sv=loadSave();if(!sv||(!sv.cp&&!sv.si))return null;const S=(sv.sid&&SCENES.find(x=>x.id===sv.sid))||SCENES[sv.si%Math.max(1,SCENES.length)];return[{id:'continue',label:'Continue · '+(S?S.name:'')+(sv.cp?' ✦'+sv.cp:'')},{id:'new',label:'Start over'}]},
 start(api){
-  const cv=api.canvas,ctx=api.ctx,DPR=Math.min(2,window.devicePixelRatio||1);let W=0,H=0,T=40,BASE=0;let turn=null,upright=false;
+  const cv=api.canvas,ctx=api.ctx;let DPR=Math.min(1.5,window.devicePixelRatio||1),low=false,acc=0,fAvg=16,fN=0,skyG=null,skyK='';   /* build 61: lighter on phones */let W=0,H=0,T=40,BASE=0;let turn=null,upright=false;
   function size(){const r=cv.getBoundingClientRect();W=r.width;H=r.height;cv.width=W*DPR;cv.height=H*DPR;ctx.setTransform(DPR,0,0,DPR,0,0);T=Math.max(22,Math.min(H/10,W/16));BASE=H*.84;checkTurn()}size();
   const ro=()=>size();addEventListener('resize',ro);
   if(!friendImgs)friendImgs=FRIENDS.map(svgImg);
@@ -143,9 +143,15 @@ start(api){
     flash=Math.max(0,flash-dt);shake=Math.max(0,shake-dt*30)}
   function nextScene(){const ni=sceneI+1;if(ni%SCENES.length===0)lap++;writeSave({si:ni,sid:SCENES[ni%SCENES.length].id,cp:0,lap});setTimeout(()=>{if(!over){build(ni,0)}},1400)}
   const api_v={get P(){return P},G,T:()=>T,shoot(o){world.push(Object.assign({t:'proj',r:.3},o))},floorAt,get t(){return t},dirTo:e=>P.x<e.x?-1:1};
-  function frame(ts){raf=requestAnimationFrame(frame);if(paused)return;const dt=Math.min(.033,last?(ts-last)/1000:0);last=ts;if(over){draw();return}step(dt);draw()}
+  function frame(ts){raf=requestAnimationFrame(frame);if(paused)return;const real=last?(ts-last)/1000:0;last=ts;if(over){draw();return}
+    /* build 61: the game runs on a fixed 60 Hz clock, so a slow phone shows fewer pictures instead of playing in slow motion */
+    acc+=Math.min(.1,real);let n=0;while(acc>=1/60&&n<6){step(1/60);acc-=1/60;n++}if(n>=6)acc=0;
+    draw();
+    /* …and if it keeps struggling, draw at a lower resolution without the glow effects */
+    if(real>0&&real<.5){fAvg=fAvg*.95+real*1000*.05;fN++;if(!low&&fN>90&&fAvg>24){low=true;goLow()}}}
+  function goLow(){DPR=1;window.__mqRunLow=true;try{window.mqDiag&&mqDiag('game','Circus Run light mode ('+Math.round(fAvg)+' ms a frame)','run')}catch(e){}try{Object.defineProperty(ctx,'shadowBlur',{configurable:true,get(){return 0},set(){}})}catch(e){}size()}
   function draw(){const S=scene(),th=S.theme||{};ctx.save();if(shake)ctx.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);
-    const gr=ctx.createLinearGradient(0,0,0,H);gr.addColorStop(0,(th.sky||[])[0]||'#120b3e');gr.addColorStop(1,(th.sky||[])[1]||'#3a1650');ctx.fillStyle=gr;ctx.fillRect(-10,-10,W+20,H+20);
+    const sk=H+'|'+((th.sky||[]).join());if(sk!==skyK){skyK=sk;skyG=ctx.createLinearGradient(0,0,0,H);skyG.addColorStop(0,(th.sky||[])[0]||'#120b3e');skyG.addColorStop(1,(th.sky||[])[1]||'#3a1650')}ctx.fillStyle=skyG;ctx.fillRect(-10,-10,W+20,H+20);
     stars.forEach(s=>{const x=((s.x*W*2-cam*.08)%W+W)%W;ctx.globalAlpha=api.reduce?.7:.4+.6*Math.abs(Math.sin(t*1.4+s.p));ctx.fillStyle='#fff';ctx.fillRect(x,s.y*H,s.s,s.s)});ctx.globalAlpha=1;
     if(th.backdrop)th.backdrop(ctx,{W,H,T,cam,t,BASE});
     // ground
