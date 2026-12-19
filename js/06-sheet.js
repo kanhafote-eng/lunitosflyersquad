@@ -43,7 +43,9 @@ async function loadConfig(){try{const r=await (await fetch(C.sheetUrl+'?action=c
 function save0(){try{localStorage.setItem(CONFIG.storageKey,JSON.stringify(state))}catch(e){}}
 let rvT=0,lastTouch=0;
 ['touchstart','touchmove','pointerdown','wheel','scroll'].forEach(ev=>document.addEventListener(ev,()=>{lastTouch=Date.now()},{passive:true,capture:true}));
-function refreshView(){if(Date.now()-lastTouch<1500){clearTimeout(rvT);rvT=setTimeout(refreshView,1700);return}try{if(state.user&&!state.user.age&&window.mqAgeScreen){if(document.querySelector('.age-btns[data-legacy]'))return}if(currentView==='chat'||currentView==='wardrobe')return;if(window.mqFormBusy&&mqFormBusy()){clearTimeout(rvT);rvT=setTimeout(refreshView,5000);return}if(typeof currentView==='string'&&!document.querySelector('input:focus,textarea:focus,select:focus'))go(currentView)}catch(e){}}
+function refreshView(){if(Date.now()-lastTouch<1500){clearTimeout(rvT);rvT=setTimeout(refreshView,1700);return}try{if(state.user&&!state.user.age&&window.mqAgeScreen){if(document.querySelector('.age-btns[data-legacy]'))return}/* build 61: screens with something half-done are never redrawn from under the player. On iPhone (Safari, Brave) redrawing
+   the profile while the colour picker was open froze the page. */
+  if(['chat','wardrobe','courier','mini','gallery'].includes(currentView)||/^q-/.test(String(currentView))||Date.now()-(window.__mqColorAt||0)<60000)return;if(window.mqFormBusy&&mqFormBusy()){clearTimeout(rvT);rvT=setTimeout(refreshView,5000);return}if(typeof currentView==='string'&&!document.querySelector('input:focus,textarea:focus,select:focus'))go(currentView)}catch(e){}}
 /* a form the player has started (typed, tapped, picked a photo, asked for the location) is never redrawn under their fingers.
    Coming back from the camera app makes the page visible again and runs a sync; before, that redraw wiped the photo and the location. */
 document.addEventListener('input',e=>{const f=e.target&&e.target.closest&&e.target.closest('form');if(f)f.dataset.mqTouched='1'},true);
