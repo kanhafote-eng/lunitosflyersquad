@@ -853,3 +853,25 @@ html[data-theme] .map-world .world-shortcut.mq57-l[data-k="discover"]{--mqc:#7FD
 .mq60-ic{flex:none;display:grid;place-items:center;width:34px;height:34px;border-radius:11px;background:rgba(255,214,102,.15);color:#FFD666}.mq60-ic svg{width:22px;height:22px}
 .mq60-go i{margin-left:auto;font-style:normal;font-size:22px;color:#FFD666}
 .mq60-x{flex:none;width:34px;height:34px;border-radius:50%;border:0;background:rgba(255,255,255,.08);color:#fff;font-size:14px;cursor:pointer}
+/* build 61: while a mini-game is open the map underneath is not painted and there is no live blur behind the game
+   (both cost a lot on phones and made Cosmic Circus Run stutter) */
+.mq33-stage{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;background:#060822!important}
+body.mq33-open #app{visibility:hidden}
+/* build 61: Mini Land bank, show ads */
+.mq39-mm{display:inline-flex;align-items:center;gap:4px;padding:4px 8px;border-radius:999px;border:1px solid rgba(255,214,102,.6);background:rgba(255,214,102,.12);color:#fff;font:inherit;cursor:pointer}
+.mq39-mm i{font-style:normal;color:#FFD666;font-weight:900}
+.mq39-packs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:8px 0}
+.mq39-packs button{display:flex;flex-direction:column;align-items:center;gap:2px;min-height:58px;border-radius:12px;border:1px solid rgba(255,214,102,.5);background:rgba(10,26,74,.6);color:#fff;font:inherit}
+.mq39-packs button b{font-size:15px}.mq39-packs button small{font-size:11px;color:#FFD666}.mq39-packs button:disabled{opacity:.4}
+.mq39-bank h4{margin:12px 0 2px;font-size:14px;color:#FFD666}
+.mq39-ad img{width:100%;max-height:220px;object-fit:cover;border-radius:12px;margin-bottom:8px}
+.mq39-ad .button{display:block;margin-top:8px;text-align:center}
+.mq39-adline{margin-top:10px;padding-top:8px;border-top:1px dashed rgba(255,255,255,.25);font-size:13px}
+/* build 61: Address field with suggestions */
+.q-addr{position:relative}
+.q-addr .q-field{margin:10px 0 0}
+.q-sugg{list-style:none;margin:4px 0 0;padding:4px;display:grid;gap:3px;border-radius:12px;background:rgba(6,12,44,.96);border:1px solid rgba(255,255,255,.25);max-height:300px;overflow:auto}
+.q-sugg button{width:100%;display:flex;flex-direction:column;align-items:flex-start;gap:1px;padding:8px 10px;border-radius:9px;border:0;background:transparent;color:#fff;font:inherit;font-size:14px;text-align:left;cursor:pointer}
+.q-sugg button:hover,.q-sugg button:focus-visible{background:rgba(53,199,255,.18)}
+.q-sugg small{opacity:.7;font-size:12px}
+.q-sugg .q-hint{padding:6px 10px}
