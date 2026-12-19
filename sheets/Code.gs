@@ -90,7 +90,7 @@ function doPost(e){
 }
 
 var ACTION_ROLE = { sync:'player', pull:'player',
-  staffLookup:'staff', staffQr:'staff', qrClaim:'player', arcadeStart:'player', arcadeEnd:'player', arcadeTop:'player', arcadeInfo:'player', adminMenu:'admin', adminMenuSave:'admin', passStart:'player', passJoin:'player', passBeat:'player', miniLoad:'player', miniPrice:'player', miniBuild:'player', miniPath:'player', miniDemolish:'player', miniBuyLot:'player', miniClear:'player', miniShow:'player', miniStaff:'player', parkTop:'player', parkVisit:'player', adminDiag:'admin', adminDiagClear:'admin', staffGrant:'staff', staffRedemptions:'staff', staffHandle:'staff',
+  staffLookup:'staff', staffQr:'staff', qrClaim:'player', arcadeStart:'player', arcadeEnd:'player', arcadeTop:'player', arcadeInfo:'player', adminMenu:'admin', adminMenuSave:'admin', passStart:'player', passJoin:'player', passBeat:'player', miniLoad:'player', miniPrice:'player', miniBuild:'player', miniPath:'player', miniDemolish:'player', miniBuyLot:'player', miniClear:'player', miniShow:'player', miniStaff:'player', miniExchange:'player', parkTop:'player', parkVisit:'player', adminDiag:'admin', adminDiagClear:'admin', staffGrant:'staff', staffRedemptions:'staff', staffHandle:'staff',
   adminGet:'admin', adminSave:'admin', adminPlayers:'admin', adminSetTrust:'admin', adminReviewPlace:'admin', adminGrant:'admin', adminLog:'admin', adminStats:'admin', adminPlayerSave:'admin', adminPlayerDelete:'admin', adminPhotoDelete:'admin', adminDrops:'admin', adminDropUndo:'admin', adminSightOrphans:'admin', adminSightDelete:'admin',
   presenceSync:'player', placeEdit:'player', playerRestore:'player', staffPickups:'staff', staffPickupHandle:'staff', adminImportPlaces:'admin',
   photoUpload:'player', staffSetAge:'staff', adminPhotos:'admin', adminPhotoPick:'admin',
@@ -674,10 +674,14 @@ var HANDLERS = {
     var day = new Date().toLocaleDateString('en-CA',{timeZone:'Europe/Berlin'}), dk = 'arcd:'+p.code+':'+day, today = Number(c.get(dk)||0);
     var give = Math.max(0, Math.min(pts, ARCADE_DAY_-today));
     if(give){ c.put(dk, String(today+give), 172800); grantNow_(p.code, {Points:give}); }
+    // build 61: every round also pays Micro Mondis for Mond Mini Land (by score, with a daily cap); they wait in the player's state until the park opens
+    var MA = (MINI_CFG_ && MINI_CFG_.arcade) || {maxPerGame:60, minPerGame:5, perDay:400}, top = G.steps[G.steps.length-1]||1, mmk = 'armm:'+p.code+':'+day, mmToday = Number(c.get(mmk)||0);
+    var mm = score>0 ? Math.max(MA.minPerGame, Math.round(MA.maxPerGame*Math.min(1, score/top))) : 0; mm = Math.max(0, Math.min(mm, MA.perDay-mmToday));
+    if(mm){ c.put(mmk, String(mmToday+mm), 172800); var prow = findRow_('Players','Code',p.code); if(prow){ var PS = stateOf_(prow); PS.mmp = (PS.mmp||0)+mm; saveState_(prow, PS); } }
     var bk = 'arcb:'+p.code+':'+T.game, best = Number(c.get(bk)||0), rec = score>best; if(rec) c.put(bk, String(score), 31536000);
     if(rec) arcTopAdd_(T.game, p.code, score);
     var tv = {top:[],pos:-1}; try{ tv = arcTopView_(T.game, p.code); }catch(e){}
-    return {ok:true, score:score, earned:give, wouldEarn:pts, today:today+give, cap:ARCADE_DAY_, best:Math.max(best,score), record:rec, top:tv.top, pos:tv.pos, state:stateSync_(p.code, null, false)};
+    return {ok:true, score:score, earned:give, mm:mm, mmToday:mmToday+mm, mmCap:MA.perDay, wouldEarn:pts, today:today+give, cap:ARCADE_DAY_, best:Math.max(best,score), record:rec, top:tv.top, pos:tv.pos, state:stateSync_(p.code, null, false)};
   },
   arcadeTop: function(req){
     var p = req.player||{}; if(!validCode_(p.code)) throw new Error('bad player code');
@@ -1177,7 +1181,8 @@ function miniFactors_(S, P, arr, demand){
   var t = 0; Object.keys(W).forEach(function(k){ t += W[k]*f[k]; });
   t = 5*t*(0.7 + 0.3*P.ratio) + P.happy*5; if(P.fun<=0) t = Math.min(t, 0.5);
   return {f:f, target:Math.max(0, Math.min(5, Math.round(t*100)/100)), access:{paved:paved, wca:P.wca, rest:rest, step:step, info:P.info}}; }
-function miniDemand_(S, P, hour, pub, moon){ var C = mc_(), Dm = C.demand, fair = miniFair_(P);
+function miniAds_(S){ var A = mc_().ads||{boost:0, max:0}, n = S.map.b.filter(function(b){ var d = mc_().buildings[b.type]; return d && d.ad; }).length; return 1 + A.boost*Math.min(A.max, n); }
+function miniDemand_(S, P, hour, pub, moon){ var C = mc_(), Dm = C.demand, fair = miniFair_(P); pub = pub*miniAds_(S);
   var peak = (Dm.base + Dm.perStar*Math.pow(Math.max(0, S.rating), Dm.pow)) * pub * (moon ? Dm.fullMoon : 1) * Math.max(0.15, Math.min(1.5, 1.5 - 0.6*S.price/fair));
   return peak * C.dayCurve[hour]; }
 /* ---- reviews: a visitor says what stood out (the best or the worst thing) ---- */
@@ -1228,7 +1233,8 @@ function miniLoad_(code, now){
   S.map.b.filter(function(b){ return b.type==='ruins' && b.clearing && b.clearing<=now; }).forEach(function(b){ var R = C.lots.ruinsReward, r = miniRng_('ruins:'+code), v = Math.round(R[0] + r()*(R[1]-R[0]));
     S.mm += v; found.push('Clearing the old wagons you found a 1920s circus poster and sold it: +'+v+' MM'); S.map.b = S.map.b.filter(function(x){ return x.id!==b.id; }); });
   S.done = now; S.name = clean_(pr.Name, 40);
-  return {row:row, S:S, chron: (away >= 15*60000 && sim && (sim.v>=1 || sim.broke.length)) ? {mins:Math.round(away/60000), capped:away>span, v:Math.round(sim.v), inc:Math.round(sim.inc), cost:Math.round(sim.cost), broke:sim.broke.slice(0,3), fixed:sim.fixed.slice(0,3), rev:sim.rev.slice(-1)[0]||null, found:found} : (found.length ? {mins:0, v:0, inc:0, cost:0, broke:[], fixed:[], found:found} : null)}; }
+  var arcadeMM = 0; try{ var PS = stateOf_(pr); if(PS.mmp>0){ arcadeMM = Math.round(PS.mmp); S.mm += arcadeMM; S.arcTot = (S.arcTot||0)+arcadeMM; PS.mmp = 0; saveState_(pr, PS); } }catch(e){}
+  return {row:row, S:S, pr:pr, arcade:arcadeMM, chron: (away >= 15*60000 && sim && (sim.v>=1 || sim.broke.length)) ? {mins:Math.round(away/60000), capped:away>span, v:Math.round(sim.v), inc:Math.round(sim.inc), cost:Math.round(sim.cost), broke:sim.broke.slice(0,3), fixed:sim.fixed.slice(0,3), rev:sim.rev.slice(-1)[0]||null, found:found} : (found.length ? {mins:0, v:0, inc:0, cost:0, broke:[], fixed:[], found:found} : null)}; }
 function miniSave_(c, code, now){ var data = JSON.stringify(c.S);
   if(c.row) setCells_('Mini', c.row._row, {Data:data, UpdatedAt:new Date(now).toISOString()}); else appendObj_('Mini', {Code:code, Data:data, UpdatedAt:new Date(now).toISOString()}); }
 function miniTips_(S, P, F){ var C = mc_(), t = [];
@@ -1253,14 +1259,27 @@ function miniView_(c, code, now, own){
   return {ok:true, now:now, hour:hour, night:miniNight_(hour), name:S.name||'', mm:Math.round(S.mm), price:S.price, rating:Math.round(S.rating*100)/100, target:F.target, f:F.f, access:F.access,
     vis:Math.round(arr), demand:Math.round(demand), cap:Math.round(P.cap), fun:Math.round(P.fun), fair:Math.round(miniFair_(P)*10)/10, power:{make:P.make, need:P.need, ratio:P.ratio},
     dirt:Math.round(S.dirt), staff:S.staff, upkeep:Math.round(P.upkeep), wages:P.wages, day:day, hours:hrs, reviews:S.reviews.slice().reverse(), tips:own ? miniTips_(S, P, F) : [],
-    moon:miniMoon_(now), flyers:own ? Math.round((pub-1)*100) : 0, chron:own ? c.chron : null,
+    moon:miniMoon_(now), flyers:own ? Math.round((pub-1)*100) : 0, ads:Math.round((miniAds_(S)-1)*100), chron:own ? c.chron : null, arcade:own ? (c.arcade||0) : 0,
+    bank: own ? miniBank_(S, c, now) : null,
     map:{w:C.plot.w, h:C.plot.h, gate:C.plot.gate, paths:S.map.paths, own:S.map.own,
       lots:C.lots.list.map(function(l){ var mine = S.map.own.indexOf(l.id)>=0; return {id:l.id, x:l.x, y:l.y, w:l.w, h:l.h, name:l.name, canal:!!l.canal, need:l.need, owned:mine, open:!mine && miniLotAdjacent_(S, l), cost:mine?0:miniLotCost_(S)}; }),
       b:S.map.b.map(function(b){ return {id:b.id, type:b.type, x:b.x, y:b.y, rot:b.rot, show:b.show||'', linked:!!P.linked[b.id], broken:!!S.brk[b.id], clearing:b.clearing||0}; })},
-    cfg: own ? {catalog:C.buildings, cats:C.cats, paths:C.paths, staff:C.staff, styles:C.shows.styles, everyMin:C.shows.everyMin, ticket:C.ticket, refund:C.refund, ruinsHours:C.lots.ruinsHours, offlineHours:C.offlineHours} : null}; }
+    cfg: own ? {exchange:C.exchange, arcadeCfg:C.arcade, catalog:C.buildings, cats:C.cats, paths:C.paths, staff:C.staff, styles:C.shows.styles, everyMin:C.shows.everyMin, ticket:C.ticket, refund:C.refund, ruinsHours:C.lots.ruinsHours, offlineHours:C.offlineHours} : null}; }
 function miniDo_(req, fn){ var code = String((req.player||{}).code||''), now = miniNow_(req), c = miniLoad_(code, now);
-  var err = fn ? fn(c.S, c, now) : null; miniSave_(c, code, now); var v = miniView_(c, code, now, true); if(err){ v.ok = false; v.error = err; } return v; }
+  var err = fn ? fn(c.S, c, now) : null; miniSave_(c, code, now); var v = miniView_(c, code, now, true); if(err){ v.ok = false; v.error = err; } if(c.swapped) v.state = c.swapped; return v; }
 HANDLERS.miniLoad = function(req){ return miniDo_(req, null); };
+/* build 61: Mondinos → Micro Mondis (one way only), and what the arcade gave today */
+function miniDay_(now){ return new Date(now).toLocaleDateString('en-CA',{timeZone:'Europe/Berlin'}); }
+function miniBank_(S, c, now){ var X = mc_().exchange, d = miniDay_(now), used = S.xd && S.xd.d===d ? S.xd.n : 0, w = 0;
+  try{ w = Math.floor(stateOf_(c.pr || findRow_('Players','Code',S.code||'')).w); }catch(e){}
+  var armm = 0; try{ armm = Number(CacheService.getScriptCache().get('armm:'+(c.pr?c.pr.Code:'')+':'+d)||0); }catch(e){}
+  return {wallet:w, rate:X.rate, left:Math.max(0, X.maxPerDay-used), max:X.maxPerDay, packs:X.packs, arcadeToday:armm, arcadeCap:(mc_().arcade||{}).perDay||0, arcadeTotal:S.arcTot||0}; }
+HANDLERS.miniExchange = function(req){ var out = miniDo_(req, function(S, c, now){
+  var X = mc_().exchange, n = Math.floor(Number(req.n)); if(!(n>=1 && n<=X.maxPerDay)) return 'Choose how many Mondinos to change.';
+  var d = miniDay_(now), used = S.xd && S.xd.d===d ? S.xd.n : 0; if(used+n > X.maxPerDay) return 'Today you can change '+Math.max(0, X.maxPerDay-used)+' more Mondinos.';
+  var PS = stateOf_(c.pr); if(PS.w < n) return 'You have '+Math.floor(PS.w)+' Mondinos.';
+  PS.w -= n; saveState_(c.pr, PS); S.mm += n*X.rate; S.xd = {d:d, n:used+n}; c.swapped = publicState_(PS); return null; });
+  return out; };
 HANDLERS.miniBuild = function(req){ return miniDo_(req, function(S, c, now){
   var C = mc_(), type = String(req.type||''), d = C.buildings[type]; if(!d || d.hidden) return 'Unknown building.';
   var b = {id:'b'+(S.nid++), type:type, x:Math.floor(Number(req.x)), y:Math.floor(Number(req.y)), rot:((Math.floor(Number(req.rot))||0)%4+4)%4};

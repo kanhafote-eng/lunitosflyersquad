@@ -1,108 +1,1089 @@
 {
  "_about": "Mond Mini Land v3 balance (build 58). Change numbers here, rebuild the server (devkit: python3 edge/build.py) and paste the new index.ts in Supabase. The game gets these values from the server.",
- "start": { "mm": 3000, "price": 6, "rating": 1.5 },
- "ticket": { "min": 1, "max": 40 },
+ "start": {
+  "mm": 3000,
+  "price": 6,
+  "rating": 1.5
+ },
+ "ticket": {
+  "min": 1,
+  "max": 40
+ },
  "offlineHours": 8,
  "stepMin": 10,
- "plot": { "w": 8, "h": 8, "gate": [0, 4] },
+ "plot": {
+  "w": 8,
+  "h": 8,
+  "gate": [
+   0,
+   4
+  ]
+ },
  "paths": {
-  "gravel": { "name": "Gravel path", "cost": 3, "about": "Cheap, but bumpy: wheelchairs, walkers and prams get stuck." },
-  "paved": { "name": "Paved path", "cost": 8, "about": "Smooth and step-free: everyone can get around." }
+  "gravel": {
+   "name": "Gravel path",
+   "cost": 3,
+   "about": "Cheap, but bumpy: wheelchairs, walkers and prams get stuck."
+  },
+  "paved": {
+   "name": "Paved path",
+   "cost": 8,
+   "about": "Smooth and step-free: everyone can get around."
+  }
  },
  "refund": 0.5,
- "dayCurve": [0.08,0.05,0.04,0.04,0.05,0.1,0.2,0.35,0.5,0.65,0.8,0.9,1,1,1,1,1,1,0.95,0.9,0.8,0.6,0.35,0.15],
- "demand": { "base": 8, "perStar": 14, "pow": 1.4, "flyersMax": 0.3, "flyersPer": 200, "fullMoon": 1.15 },
- "fairPrice": { "base": 3, "perFun": 0.07, "max": 30 },
- "weights": { "fun": 0.28, "food": 0.12, "toilets": 0.1, "clean": 0.14, "beauty": 0.14, "access": 0.1, "value": 0.12 },
- "ratingHalfLifeH": 1.5,
- "dirt": { "perVisitor": 0.06, "foodShare": 0.6, "binCut": 0.7, "binPerPaths": 6, "max": 100 },
- "power": { "solarFrom": 8, "solarTo": 17 },
- "repair": { "selfHours": 3, "selfCost": 80, "mechMin": 20, "ridesPerMech": 5 },
- "shows": { "everyMin": 30, "styles": {
-   "clowns": "Clown show", "acro": "Acrobatics", "magic": "Magic", "juggling": "Juggling", "music": "Live music & DJs", "cabaret": "Cabaret" } },
- "staff": {
-  "cleaner": { "name": "Cleaner", "wage": 14, "max": 10, "clean": 14, "about": "Sweeps the paths and empties the bins." },
-  "mechanic": { "name": "Mechanic", "wage": 20, "max": 6, "about": "Fixes broken rides in minutes instead of hours." },
-  "clown": { "name": "Walking clown", "wage": 16, "max": 8, "fun": 6, "about": "Walks the paths making people laugh: more fun everywhere." }
+ "dayCurve": [
+  0.08,
+  0.05,
+  0.04,
+  0.04,
+  0.05,
+  0.1,
+  0.2,
+  0.35,
+  0.5,
+  0.65,
+  0.8,
+  0.9,
+  1,
+  1,
+  1,
+  1,
+  1,
+  1,
+  0.95,
+  0.9,
+  0.8,
+  0.6,
+  0.35,
+  0.15
+ ],
+ "demand": {
+  "base": 8,
+  "perStar": 14,
+  "pow": 1.4,
+  "flyersMax": 0.3,
+  "flyersPer": 200,
+  "fullMoon": 1.15
  },
- "cats": ["Tents", "Rides", "Food & drink", "Power", "Sound & light", "Services", "Decoration"],
+ "fairPrice": {
+  "base": 3,
+  "perFun": 0.07,
+  "max": 30
+ },
+ "weights": {
+  "fun": 0.28,
+  "food": 0.12,
+  "toilets": 0.1,
+  "clean": 0.14,
+  "beauty": 0.14,
+  "access": 0.1,
+  "value": 0.12
+ },
+ "ratingHalfLifeH": 1.5,
+ "dirt": {
+  "perVisitor": 0.06,
+  "foodShare": 0.6,
+  "binCut": 0.7,
+  "binPerPaths": 6,
+  "max": 100
+ },
+ "power": {
+  "solarFrom": 8,
+  "solarTo": 17
+ },
+ "repair": {
+  "selfHours": 3,
+  "selfCost": 80,
+  "mechMin": 20,
+  "ridesPerMech": 5
+ },
+ "shows": {
+  "everyMin": 30,
+  "styles": {
+   "clowns": "Clown show",
+   "acro": "Acrobatics",
+   "magic": "Magic",
+   "juggling": "Juggling",
+   "music": "Live music & DJs",
+   "cabaret": "Cabaret"
+  }
+ },
+ "staff": {
+  "cleaner": {
+   "name": "Cleaner",
+   "wage": 14,
+   "max": 10,
+   "clean": 14,
+   "about": "Sweeps the paths and empties the bins."
+  },
+  "mechanic": {
+   "name": "Mechanic",
+   "wage": 20,
+   "max": 6,
+   "about": "Fixes broken rides in minutes instead of hours."
+  },
+  "clown": {
+   "name": "Walking clown",
+   "wage": 16,
+   "max": 8,
+   "fun": 6,
+   "about": "Walks the paths making people laugh: more fun everywhere."
+  }
+ },
+ "cats": [
+  "Tents",
+  "Rides",
+  "Food & drink",
+  "Power",
+  "Sound & light",
+  "Services",
+  "Shows",
+  "Decoration"
+ ],
  "buildings": {
-  "tent_s":   { "name": "Small tent",      "cat": "Tents", "size": [3,3], "cost": 400,  "upkeep": 8,  "fun": 12, "cap": 40,  "kw": 2,  "acc": true,  "show": true, "about": "A cosy tent with 60 seats. Shows start every 30 minutes." },
-  "tent_kids":{ "name": "Kids tent",       "cat": "Tents", "size": [3,3], "cost": 600,  "upkeep": 9,  "fun": 14, "cap": 45,  "kw": 2,  "acc": true,  "show": true, "kids": true, "about": "Low benches and big laughs for the little ones. Families love it." },
-  "tent_m":   { "name": "Medium tent",     "cat": "Tents", "size": [4,4], "cost": 1400, "upkeep": 18, "fun": 26, "cap": 90,  "kw": 4,  "acc": true,  "show": true, "need": 2,   "about": "150 seats and a proper ring." },
-  "spiegel":  { "name": "Spiegeltent",     "cat": "Tents", "size": [4,4], "cost": 2200, "upkeep": 24, "fun": 30, "cap": 80,  "kw": 4,  "acc": true,  "show": true, "need": 2.5, "about": "A wooden mirror tent from the 1920s. Cabaret by candlelight." },
-  "stage":    { "name": "Open-air stage",  "cat": "Tents", "size": [3,2], "cost": 900,  "upkeep": 12, "fun": 16, "cap": 70,  "kw": 3,  "acc": true,  "show": true, "about": "Bands and DJs under the sky. Louder with speakers." },
-  "bigtop":   { "name": "Big Top",         "cat": "Tents", "size": [5,5], "cost": 4500, "upkeep": 40, "fun": 50, "cap": 180, "kw": 7,  "acc": true,  "show": true, "need": 3.5, "about": "The giant blue and yellow tent with 400 seats. The heart of a great circus." },
-  "carousel": { "name": "Carousel",        "cat": "Rides", "size": [3,3], "cost": 900,  "upkeep": 10, "fun": 14, "cap": 50,  "kw": 3,  "acc": true,  "ride": 0.02, "about": "Horses, moons and one wheelchair-friendly gondola." },
-  "trampoline":{"name": "Trampolines",     "cat": "Rides", "size": [2,2], "cost": 350,  "upkeep": 4,  "fun": 7,  "cap": 30,  "kw": 0,  "acc": false, "ride": 0.01, "about": "Jump as high as the moon. Not for wheelchairs." },
-  "teacups":  { "name": "Spinning teacups","cat": "Rides", "size": [3,3], "cost": 1100, "upkeep": 11, "fun": 15, "cap": 50,  "kw": 3,  "acc": true,  "ride": 0.025, "need": 1.5, "about": "Gentle spinning with a step-free cup." },
-  "swings":   { "name": "Swing ride",      "cat": "Rides", "size": [3,3], "cost": 1500, "upkeep": 14, "fun": 20, "cap": 60,  "kw": 4,  "acc": false, "ride": 0.03, "need": 2, "about": "Fly in circles under a starry umbrella." },
-  "bumper":   { "name": "Bumper cars",     "cat": "Rides", "size": [4,3], "cost": 1800, "upkeep": 16, "fun": 22, "cap": 60,  "kw": 5,  "acc": false, "ride": 0.035, "need": 2, "about": "Crash, laugh, repeat." },
-  "mirrors":  { "name": "Mirror maze",     "cat": "Rides", "size": [3,3], "cost": 1300, "upkeep": 8,  "fun": 16, "cap": 45,  "kw": 1,  "acc": true,  "ride": 0.005, "need": 2, "about": "Wide, step-free corridors full of funny mirrors." },
-  "ghost":    { "name": "Haunted house",   "cat": "Rides", "size": [3,3], "cost": 2400, "upkeep": 18, "fun": 26, "cap": 50,  "kw": 4,  "acc": true,  "ride": 0.03, "need": 2.5, "about": "Slow little carts through a very silly ghost house." },
-  "wheel":    { "name": "Ferris wheel",    "cat": "Rides", "size": [4,4], "cost": 3200, "upkeep": 26, "fun": 34, "cap": 70,  "kw": 6,  "acc": true,  "ride": 0.025, "need": 3, "about": "See all of Berlin. One gondola takes wheelchairs." },
-  "coaster":  { "name": "Moon Coaster",    "cat": "Rides", "size": [6,4], "cost": 7500, "upkeep": 55, "fun": 60, "cap": 90,  "kw": 10, "acc": false, "ride": 0.05, "need": 4, "about": "Loops around a giant moon. The star of every park." },
-  "popcorn":  { "name": "Popcorn cart",    "cat": "Food & drink", "size": [1,1], "cost": 150, "upkeep": 3,  "food": "sweet", "cap": 40,  "kw": 1, "litter": 1,   "about": "Sweet and salty popcorn." },
-  "floss":    { "name": "Candy floss",     "cat": "Food & drink", "size": [1,1], "cost": 180, "upkeep": 3,  "food": "sweet", "cap": 35,  "kw": 1, "litter": 1,   "about": "Pink clouds on a stick." },
-  "pretzel":  { "name": "Pretzel cart",    "cat": "Food & drink", "size": [1,1], "cost": 160, "upkeep": 3,  "food": "salty", "cap": 40,  "kw": 0, "litter": 0.6, "about": "Warm Brezeln with salt." },
-  "crepes":   { "name": "Crêpes stand",    "cat": "Food & drink", "size": [2,1], "cost": 380, "upkeep": 6,  "food": "sweet", "cap": 50,  "kw": 2, "litter": 0.8, "about": "Nutella, sugar and lemon." },
-  "curry":    { "name": "Currywurst stand","cat": "Food & drink", "size": [2,1], "cost": 420, "upkeep": 7,  "food": "salty", "cap": 60,  "kw": 2, "litter": 1.2, "about": "A Berlin classic. Also vegan." },
-  "drinks":   { "name": "Drinks bar",      "cat": "Food & drink", "size": [2,2], "cost": 650, "upkeep": 9,  "food": "drink", "cap": 90,  "kw": 2, "litter": 0.8, "about": "Lemonade, cola and hot chocolate." },
-  "icecream": { "name": "Ice cream",       "cat": "Food & drink", "size": [1,1], "cost": 240, "upkeep": 4,  "food": "sweet", "cap": 40,  "kw": 1, "litter": 0.7, "need": 1.5, "about": "Moon vanilla and blue-star blueberry." },
-  "gen_s":    { "name": "Diesel generator","cat": "Power", "size": [1,1], "cost": 300,  "upkeep": 12, "make": 6,  "about": "6 kW, day and night. Burns diesel: costs while it runs." },
-  "gen_l":    { "name": "Big generator",   "cat": "Power", "size": [2,2], "cost": 1300, "upkeep": 32, "make": 22, "need": 2, "about": "22 kW for the big rides." },
-  "solar":    { "name": "Solar panels",    "cat": "Power", "size": [2,2], "cost": 900,  "upkeep": 2,  "make": 5,  "solar": true, "about": "5 kW, only in daylight (8:00–17:00). Almost free to run." },
-  "speakers": { "name": "Speakers",        "cat": "Sound & light", "size": [1,1], "cost": 250, "upkeep": 2, "kw": 1, "boost": 0.25, "radius": 2, "about": "Tents and stages within 2 tiles get +25% fun." },
-  "lights":   { "name": "Light tower",     "cat": "Sound & light", "size": [1,1], "cost": 350, "upkeep": 2, "kw": 1, "boost": 0.15, "radius": 3, "night": 4, "about": "+15% fun for shows within 3 tiles, and beauty at night." },
-  "garland":  { "name": "Light garland",   "cat": "Sound & light", "size": [1,1], "cost": 60,  "upkeep": 0, "kw": 0, "beauty": 1, "night": 2, "about": "Little bulbs: pretty by day, magic by night." },
-  "toilets":  { "name": "Toilets",         "cat": "Services", "size": [2,1], "cost": 300, "upkeep": 6, "wc": 60, "about": "For 60 visitors an hour." },
-  "toilet_a": { "name": "Accessible toilet","cat": "Services", "size": [1,1], "cost": 280, "upkeep": 4, "wc": 15, "wca": true, "about": "Wide door, grab rails, space to turn a wheelchair." },
-  "bin":      { "name": "Bin",             "cat": "Services", "size": [1,1], "cost": 40,  "upkeep": 0, "bin": true, "about": "Less litter on the paths. One every 6 path tiles is ideal." },
-  "bench":    { "name": "Bench",           "cat": "Services", "size": [1,1], "cost": 40,  "upkeep": 0, "rest": true, "beauty": 1, "about": "A place to rest. One every 10 path tiles is ideal." },
-  "kiosk":    { "name": "Info kiosk",      "cat": "Services", "size": [1,1], "cost": 220, "upkeep": 3, "info": true, "about": "Maps, lost kids, ear plugs, and someone who helps." },
-  "firstaid": { "name": "First aid",       "cat": "Services", "size": [2,2], "cost": 500, "upkeep": 6, "info": true, "happy": 0.03, "about": "Plasters and calm. Families feel safe." },
-  "hedge":    { "name": "Hedge",           "cat": "Decoration", "size": [1,1], "cost": 15,  "upkeep": 0, "beauty": 1,   "about": "Green and tidy." },
-  "flowers":  { "name": "Flower bed",      "cat": "Decoration", "size": [1,1], "cost": 20,  "upkeep": 0, "beauty": 2,   "about": "Blue and yellow flowers." },
-  "tree":     { "name": "Tree",            "cat": "Decoration", "size": [1,1], "cost": 60,  "upkeep": 0, "beauty": 3,   "about": "Shade on hot days." },
-  "lamp":     { "name": "Street lamp",     "cat": "Decoration", "size": [1,1], "cost": 45,  "upkeep": 0, "beauty": 1, "night": 2, "about": "Warm light along the paths." },
-  "flag":     { "name": "Flag pole",       "cat": "Decoration", "size": [1,1], "cost": 50,  "upkeep": 0, "beauty": 2,   "about": "A Zirkus Mond flag in the wind." },
-  "fountain": { "name": "Fountain",        "cat": "Decoration", "size": [2,2], "cost": 300, "upkeep": 1, "beauty": 10, "need": 1.5, "about": "Water that dances." },
-  "clown_statue":{ "name": "Clown statue", "cat": "Decoration", "size": [1,1], "cost": 180, "upkeep": 0, "beauty": 6, "need": 2, "about": "Everyone takes a photo with it." },
-  "star_statue": { "name": "Star statue",  "cat": "Decoration", "size": [1,1], "cost": 180, "upkeep": 0, "beauty": 6, "need": 2, "about": "A golden star that spins slowly." },
-  "moon_garden": { "name": "Moon garden",  "cat": "Decoration", "size": [2,2], "cost": 450, "upkeep": 1, "beauty": 14, "night": 4, "need": 2.5, "about": "A glowing moon among blue flowers." },
-  "dock":     { "name": "Canal dock",      "cat": "Decoration", "size": [2,1], "cost": 250, "upkeep": 0, "beauty": 8, "lot": "S", "about": "Boats on the canal. Only on the canal plot." },
-  "oldtree":  { "name": "Old oak",         "cat": "Decoration", "size": [1,1], "cost": 0, "upkeep": 0, "beauty": 8, "hidden": true, "about": "Older than the circus. Protected." },
-  "ruins":    { "name": "Old circus ruins","cat": "Decoration", "size": [2,2], "cost": 0, "upkeep": 0, "hidden": true, "about": "Broken wagons from a circus of long ago." }
+  "tent_s": {
+   "name": "Small tent",
+   "cat": "Tents",
+   "size": [
+    3,
+    3
+   ],
+   "cost": 400,
+   "upkeep": 8,
+   "fun": 12,
+   "cap": 40,
+   "kw": 2,
+   "acc": true,
+   "show": true,
+   "about": "A cosy tent with 60 seats. Shows start every 30 minutes."
+  },
+  "tent_kids": {
+   "name": "Kids tent",
+   "cat": "Tents",
+   "size": [
+    3,
+    3
+   ],
+   "cost": 600,
+   "upkeep": 9,
+   "fun": 14,
+   "cap": 45,
+   "kw": 2,
+   "acc": true,
+   "show": true,
+   "kids": true,
+   "about": "Low benches and big laughs for the little ones. Families love it."
+  },
+  "tent_m": {
+   "name": "Medium tent",
+   "cat": "Tents",
+   "size": [
+    4,
+    4
+   ],
+   "cost": 1400,
+   "upkeep": 18,
+   "fun": 26,
+   "cap": 90,
+   "kw": 4,
+   "acc": true,
+   "show": true,
+   "need": 2,
+   "about": "150 seats and a proper ring."
+  },
+  "spiegel": {
+   "name": "Spiegeltent",
+   "cat": "Tents",
+   "size": [
+    4,
+    4
+   ],
+   "cost": 2200,
+   "upkeep": 24,
+   "fun": 30,
+   "cap": 80,
+   "kw": 4,
+   "acc": true,
+   "show": true,
+   "need": 2.5,
+   "about": "A wooden mirror tent from the 1920s. Cabaret by candlelight."
+  },
+  "stage": {
+   "name": "Open-air stage",
+   "cat": "Tents",
+   "size": [
+    3,
+    2
+   ],
+   "cost": 900,
+   "upkeep": 12,
+   "fun": 16,
+   "cap": 70,
+   "kw": 3,
+   "acc": true,
+   "show": true,
+   "about": "Bands and DJs under the sky. Louder with speakers."
+  },
+  "bigtop": {
+   "name": "Big Top",
+   "cat": "Tents",
+   "size": [
+    5,
+    5
+   ],
+   "cost": 4500,
+   "upkeep": 40,
+   "fun": 50,
+   "cap": 180,
+   "kw": 7,
+   "acc": true,
+   "show": true,
+   "need": 3.5,
+   "about": "The giant blue and yellow tent with 400 seats. The heart of a great circus."
+  },
+  "carousel": {
+   "name": "Carousel",
+   "cat": "Rides",
+   "size": [
+    3,
+    3
+   ],
+   "cost": 900,
+   "upkeep": 10,
+   "fun": 14,
+   "cap": 50,
+   "kw": 3,
+   "acc": true,
+   "ride": 0.02,
+   "about": "Horses, moons and one wheelchair-friendly gondola."
+  },
+  "trampoline": {
+   "name": "Trampolines",
+   "cat": "Rides",
+   "size": [
+    2,
+    2
+   ],
+   "cost": 350,
+   "upkeep": 4,
+   "fun": 7,
+   "cap": 30,
+   "kw": 0,
+   "acc": false,
+   "ride": 0.01,
+   "about": "Jump as high as the moon. Not for wheelchairs."
+  },
+  "teacups": {
+   "name": "Spinning teacups",
+   "cat": "Rides",
+   "size": [
+    3,
+    3
+   ],
+   "cost": 1100,
+   "upkeep": 11,
+   "fun": 15,
+   "cap": 50,
+   "kw": 3,
+   "acc": true,
+   "ride": 0.025,
+   "need": 1.5,
+   "about": "Gentle spinning with a step-free cup."
+  },
+  "swings": {
+   "name": "Swing ride",
+   "cat": "Rides",
+   "size": [
+    3,
+    3
+   ],
+   "cost": 1500,
+   "upkeep": 14,
+   "fun": 20,
+   "cap": 60,
+   "kw": 4,
+   "acc": false,
+   "ride": 0.03,
+   "need": 2,
+   "about": "Fly in circles under a starry umbrella."
+  },
+  "bumper": {
+   "name": "Bumper cars",
+   "cat": "Rides",
+   "size": [
+    4,
+    3
+   ],
+   "cost": 1800,
+   "upkeep": 16,
+   "fun": 22,
+   "cap": 60,
+   "kw": 5,
+   "acc": false,
+   "ride": 0.035,
+   "need": 2,
+   "about": "Crash, laugh, repeat."
+  },
+  "mirrors": {
+   "name": "Mirror maze",
+   "cat": "Rides",
+   "size": [
+    3,
+    3
+   ],
+   "cost": 1300,
+   "upkeep": 8,
+   "fun": 16,
+   "cap": 45,
+   "kw": 1,
+   "acc": true,
+   "ride": 0.005,
+   "need": 2,
+   "about": "Wide, step-free corridors full of funny mirrors."
+  },
+  "ghost": {
+   "name": "Haunted house",
+   "cat": "Rides",
+   "size": [
+    3,
+    3
+   ],
+   "cost": 2400,
+   "upkeep": 18,
+   "fun": 26,
+   "cap": 50,
+   "kw": 4,
+   "acc": true,
+   "ride": 0.03,
+   "need": 2.5,
+   "about": "Slow little carts through a very silly ghost house."
+  },
+  "wheel": {
+   "name": "Ferris wheel",
+   "cat": "Rides",
+   "size": [
+    4,
+    4
+   ],
+   "cost": 3200,
+   "upkeep": 26,
+   "fun": 34,
+   "cap": 70,
+   "kw": 6,
+   "acc": true,
+   "ride": 0.025,
+   "need": 3,
+   "about": "See all of Berlin. One gondola takes wheelchairs."
+  },
+  "coaster": {
+   "name": "Moon Coaster",
+   "cat": "Rides",
+   "size": [
+    6,
+    4
+   ],
+   "cost": 7500,
+   "upkeep": 55,
+   "fun": 60,
+   "cap": 90,
+   "kw": 10,
+   "acc": false,
+   "ride": 0.05,
+   "need": 4,
+   "about": "Loops around a giant moon. The star of every park."
+  },
+  "popcorn": {
+   "name": "Popcorn cart",
+   "cat": "Food & drink",
+   "size": [
+    1,
+    1
+   ],
+   "cost": 150,
+   "upkeep": 3,
+   "food": "sweet",
+   "cap": 40,
+   "kw": 1,
+   "litter": 1,
+   "about": "Sweet and salty popcorn."
+  },
+  "floss": {
+   "name": "Candy floss",
+   "cat": "Food & drink",
+   "size": [
+    1,
+    1
+   ],
+   "cost": 180,
+   "upkeep": 3,
+   "food": "sweet",
+   "cap": 35,
+   "kw": 1,
+   "litter": 1,
+   "about": "Pink clouds on a stick."
+  },
+  "pretzel": {
+   "name": "Pretzel cart",
+   "cat": "Food & drink",
+   "size": [
+    1,
+    1
+   ],
+   "cost": 160,
+   "upkeep": 3,
+   "food": "salty",
+   "cap": 40,
+   "kw": 0,
+   "litter": 0.6,
+   "about": "Warm Brezeln with salt."
+  },
+  "crepes": {
+   "name": "Crêpes stand",
+   "cat": "Food & drink",
+   "size": [
+    2,
+    1
+   ],
+   "cost": 380,
+   "upkeep": 6,
+   "food": "sweet",
+   "cap": 50,
+   "kw": 2,
+   "litter": 0.8,
+   "about": "Nutella, sugar and lemon."
+  },
+  "curry": {
+   "name": "Currywurst stand",
+   "cat": "Food & drink",
+   "size": [
+    2,
+    1
+   ],
+   "cost": 420,
+   "upkeep": 7,
+   "food": "salty",
+   "cap": 60,
+   "kw": 2,
+   "litter": 1.2,
+   "about": "A Berlin classic. Also vegan."
+  },
+  "drinks": {
+   "name": "Drinks bar",
+   "cat": "Food & drink",
+   "size": [
+    2,
+    2
+   ],
+   "cost": 650,
+   "upkeep": 9,
+   "food": "drink",
+   "cap": 90,
+   "kw": 2,
+   "litter": 0.8,
+   "about": "Lemonade, cola and hot chocolate."
+  },
+  "icecream": {
+   "name": "Ice cream",
+   "cat": "Food & drink",
+   "size": [
+    1,
+    1
+   ],
+   "cost": 240,
+   "upkeep": 4,
+   "food": "sweet",
+   "cap": 40,
+   "kw": 1,
+   "litter": 0.7,
+   "need": 1.5,
+   "about": "Moon vanilla and blue-star blueberry."
+  },
+  "gen_s": {
+   "name": "Diesel generator",
+   "cat": "Power",
+   "size": [
+    1,
+    1
+   ],
+   "cost": 300,
+   "upkeep": 12,
+   "make": 6,
+   "about": "6 kW, day and night. Burns diesel: costs while it runs."
+  },
+  "gen_l": {
+   "name": "Big generator",
+   "cat": "Power",
+   "size": [
+    2,
+    2
+   ],
+   "cost": 1300,
+   "upkeep": 32,
+   "make": 22,
+   "need": 2,
+   "about": "22 kW for the big rides."
+  },
+  "solar": {
+   "name": "Solar panels",
+   "cat": "Power",
+   "size": [
+    2,
+    2
+   ],
+   "cost": 900,
+   "upkeep": 2,
+   "make": 5,
+   "solar": true,
+   "about": "5 kW, only in daylight (8:00–17:00). Almost free to run."
+  },
+  "speakers": {
+   "name": "Speakers",
+   "cat": "Sound & light",
+   "size": [
+    1,
+    1
+   ],
+   "cost": 250,
+   "upkeep": 2,
+   "kw": 1,
+   "boost": 0.25,
+   "radius": 2,
+   "about": "Tents and stages within 2 tiles get +25% fun."
+  },
+  "lights": {
+   "name": "Light tower",
+   "cat": "Sound & light",
+   "size": [
+    1,
+    1
+   ],
+   "cost": 350,
+   "upkeep": 2,
+   "kw": 1,
+   "boost": 0.15,
+   "radius": 3,
+   "night": 4,
+   "about": "+15% fun for shows within 3 tiles, and beauty at night."
+  },
+  "garland": {
+   "name": "Light garland",
+   "cat": "Sound & light",
+   "size": [
+    1,
+    1
+   ],
+   "cost": 60,
+   "upkeep": 0,
+   "kw": 0,
+   "beauty": 1,
+   "night": 2,
+   "about": "Little bulbs: pretty by day, magic by night."
+  },
+  "toilets": {
+   "name": "Toilets",
+   "cat": "Services",
+   "size": [
+    2,
+    1
+   ],
+   "cost": 300,
+   "upkeep": 6,
+   "wc": 60,
+   "about": "For 60 visitors an hour."
+  },
+  "toilet_a": {
+   "name": "Accessible toilet",
+   "cat": "Services",
+   "size": [
+    1,
+    1
+   ],
+   "cost": 280,
+   "upkeep": 4,
+   "wc": 15,
+   "wca": true,
+   "about": "Wide door, grab rails, space to turn a wheelchair."
+  },
+  "bin": {
+   "name": "Bin",
+   "cat": "Services",
+   "size": [
+    1,
+    1
+   ],
+   "cost": 40,
+   "upkeep": 0,
+   "bin": true,
+   "about": "Less litter on the paths. One every 6 path tiles is ideal."
+  },
+  "bench": {
+   "name": "Bench",
+   "cat": "Services",
+   "size": [
+    1,
+    1
+   ],
+   "cost": 40,
+   "upkeep": 0,
+   "rest": true,
+   "beauty": 1,
+   "about": "A place to rest. One every 10 path tiles is ideal."
+  },
+  "kiosk": {
+   "name": "Info kiosk",
+   "cat": "Services",
+   "size": [
+    1,
+    1
+   ],
+   "cost": 220,
+   "upkeep": 3,
+   "info": true,
+   "about": "Maps, lost kids, ear plugs, and someone who helps."
+  },
+  "firstaid": {
+   "name": "First aid",
+   "cat": "Services",
+   "size": [
+    2,
+    2
+   ],
+   "cost": 500,
+   "upkeep": 6,
+   "info": true,
+   "happy": 0.03,
+   "about": "Plasters and calm. Families feel safe."
+  },
+  "hedge": {
+   "name": "Hedge",
+   "cat": "Decoration",
+   "size": [
+    1,
+    1
+   ],
+   "cost": 15,
+   "upkeep": 0,
+   "beauty": 1,
+   "about": "Green and tidy."
+  },
+  "flowers": {
+   "name": "Flower bed",
+   "cat": "Decoration",
+   "size": [
+    1,
+    1
+   ],
+   "cost": 20,
+   "upkeep": 0,
+   "beauty": 2,
+   "about": "Blue and yellow flowers."
+  },
+  "tree": {
+   "name": "Tree",
+   "cat": "Decoration",
+   "size": [
+    1,
+    1
+   ],
+   "cost": 60,
+   "upkeep": 0,
+   "beauty": 3,
+   "about": "Shade on hot days."
+  },
+  "lamp": {
+   "name": "Street lamp",
+   "cat": "Decoration",
+   "size": [
+    1,
+    1
+   ],
+   "cost": 45,
+   "upkeep": 0,
+   "beauty": 1,
+   "night": 2,
+   "about": "Warm light along the paths."
+  },
+  "flag": {
+   "name": "Flag pole",
+   "cat": "Decoration",
+   "size": [
+    1,
+    1
+   ],
+   "cost": 50,
+   "upkeep": 0,
+   "beauty": 2,
+   "about": "A Zirkus Mond flag in the wind."
+  },
+  "fountain": {
+   "name": "Fountain",
+   "cat": "Decoration",
+   "size": [
+    2,
+    2
+   ],
+   "cost": 300,
+   "upkeep": 1,
+   "beauty": 10,
+   "need": 1.5,
+   "about": "Water that dances."
+  },
+  "clown_statue": {
+   "name": "Clown statue",
+   "cat": "Decoration",
+   "size": [
+    1,
+    1
+   ],
+   "cost": 180,
+   "upkeep": 0,
+   "beauty": 6,
+   "need": 2,
+   "about": "Everyone takes a photo with it."
+  },
+  "star_statue": {
+   "name": "Star statue",
+   "cat": "Decoration",
+   "size": [
+    1,
+    1
+   ],
+   "cost": 180,
+   "upkeep": 0,
+   "beauty": 6,
+   "need": 2,
+   "about": "A golden star that spins slowly."
+  },
+  "moon_garden": {
+   "name": "Moon garden",
+   "cat": "Decoration",
+   "size": [
+    2,
+    2
+   ],
+   "cost": 450,
+   "upkeep": 1,
+   "beauty": 14,
+   "night": 4,
+   "need": 2.5,
+   "about": "A glowing moon among blue flowers."
+  },
+  "dock": {
+   "name": "Canal dock",
+   "cat": "Decoration",
+   "size": [
+    2,
+    1
+   ],
+   "cost": 250,
+   "upkeep": 0,
+   "beauty": 8,
+   "lot": "S",
+   "about": "Boats on the canal. Only on the canal plot."
+  },
+  "oldtree": {
+   "name": "Old oak",
+   "cat": "Decoration",
+   "size": [
+    1,
+    1
+   ],
+   "cost": 0,
+   "upkeep": 0,
+   "beauty": 8,
+   "hidden": true,
+   "about": "Older than the circus. Protected."
+  },
+  "ruins": {
+   "name": "Old circus ruins",
+   "cat": "Decoration",
+   "size": [
+    2,
+    2
+   ],
+   "cost": 0,
+   "upkeep": 0,
+   "hidden": true,
+   "about": "Broken wagons from a circus of long ago."
+  },
+  "billboard": {
+   "name": "Show billboard",
+   "cat": "Shows",
+   "size": [
+    2,
+    1
+   ],
+   "cost": 150,
+   "upkeep": 0,
+   "beauty": 2,
+   "ad": true,
+   "about": "Shows the next Zirkus Mond show. +5% visitors (2 billboards at most)."
+  },
+  "showbooth": {
+   "name": "Ticket booth",
+   "cat": "Shows",
+   "size": [
+    1,
+    1
+   ],
+   "cost": 220,
+   "upkeep": 2,
+   "beauty": 1,
+   "ad": true,
+   "about": "A little booth with the Zirkus Mond programme. Counts as an ad too."
+  }
  },
  "lots": {
-  "costs": [800, 1500, 3000, 5000, 8000, 12000, 16000, 20000],
+  "costs": [
+   800,
+   1500,
+   3000,
+   5000,
+   8000,
+   12000,
+   16000,
+   20000
+  ],
   "list": [
-   { "id": "W",  "name": "West meadow",   "x": -6, "y": 0,  "w": 6, "h": 8, "need": 0 },
-   { "id": "E",  "name": "East meadow",   "x": 8,  "y": 0,  "w": 6, "h": 8, "need": 0 },
-   { "id": "N",  "name": "Oak hill",      "x": 0,  "y": -6, "w": 8, "h": 6, "need": 1.5, "oak": [4, -3] },
-   { "id": "S",  "name": "Canal side",    "x": 0,  "y": 8,  "w": 8, "h": 6, "need": 1.5, "canal": true },
-   { "id": "NW", "name": "Old wagon yard","x": -6, "y": -6, "w": 6, "h": 6, "need": 2,   "ruins": [-4, -4] },
-   { "id": "NE", "name": "Windmill field","x": 8,  "y": -6, "w": 6, "h": 6, "need": 2.5 },
-   { "id": "SW", "name": "Willow corner", "x": -6, "y": 8,  "w": 6, "h": 6, "need": 3, "canal": true },
-   { "id": "SE", "name": "Harbour end",   "x": 8,  "y": 8,  "w": 6, "h": 6, "need": 3.5, "canal": true }
+   {
+    "id": "W",
+    "name": "West meadow",
+    "x": -6,
+    "y": 0,
+    "w": 6,
+    "h": 8,
+    "need": 0
+   },
+   {
+    "id": "E",
+    "name": "East meadow",
+    "x": 8,
+    "y": 0,
+    "w": 6,
+    "h": 8,
+    "need": 0
+   },
+   {
+    "id": "N",
+    "name": "Oak hill",
+    "x": 0,
+    "y": -6,
+    "w": 8,
+    "h": 6,
+    "need": 1.5,
+    "oak": [
+     4,
+     -3
+    ]
+   },
+   {
+    "id": "S",
+    "name": "Canal side",
+    "x": 0,
+    "y": 8,
+    "w": 8,
+    "h": 6,
+    "need": 1.5,
+    "canal": true
+   },
+   {
+    "id": "NW",
+    "name": "Old wagon yard",
+    "x": -6,
+    "y": -6,
+    "w": 6,
+    "h": 6,
+    "need": 2,
+    "ruins": [
+     -4,
+     -4
+    ]
+   },
+   {
+    "id": "NE",
+    "name": "Windmill field",
+    "x": 8,
+    "y": -6,
+    "w": 6,
+    "h": 6,
+    "need": 2.5
+   },
+   {
+    "id": "SW",
+    "name": "Willow corner",
+    "x": -6,
+    "y": 8,
+    "w": 6,
+    "h": 6,
+    "need": 3,
+    "canal": true
+   },
+   {
+    "id": "SE",
+    "name": "Harbour end",
+    "x": 8,
+    "y": 8,
+    "w": 6,
+    "h": 6,
+    "need": 3.5,
+    "canal": true
+   }
   ],
   "canalBeauty": 6,
   "ruinsHours": 6,
-  "ruinsReward": [300, 900]
+  "ruinsReward": [
+   300,
+   900
+  ]
  },
  "names": {
-  "first": ["Ana","Ben","Chiara","Deniz","Emil","Fatma","Greta","Hugo","Ines","Jonas","Kemal","Lea","Mila","Noah","Olga","Paul","Rosa","Sami","Tilda","Yusuf","Zoe","Marta","Luca","Ivo"],
-  "from": ["Kreuzberg","Neukölln","Wedding","Pankow","Friedrichshain","Moabit","Spandau","Treptow","Lichtenberg","Schöneberg","Potsdam","Leipzig"]
+  "first": [
+   "Ana",
+   "Ben",
+   "Chiara",
+   "Deniz",
+   "Emil",
+   "Fatma",
+   "Greta",
+   "Hugo",
+   "Ines",
+   "Jonas",
+   "Kemal",
+   "Lea",
+   "Mila",
+   "Noah",
+   "Olga",
+   "Paul",
+   "Rosa",
+   "Sami",
+   "Tilda",
+   "Yusuf",
+   "Zoe",
+   "Marta",
+   "Luca",
+   "Ivo"
+  ],
+  "from": [
+   "Kreuzberg",
+   "Neukölln",
+   "Wedding",
+   "Pankow",
+   "Friedrichshain",
+   "Moabit",
+   "Spandau",
+   "Treptow",
+   "Lichtenberg",
+   "Schöneberg",
+   "Potsdam",
+   "Leipzig"
+  ]
  },
  "reviews": {
-  "fun":     { "good": ["We stayed until the very end!", "The kids want to come back tomorrow.", "So much to do, I lost my voice laughing."], "bad": ["Not much to do, we left early.", "Two rides and a tent? Bit thin.", "The queues were longer than the fun."] },
-  "food":    { "good": ["Best currywurst this side of the Spree.", "Lovely snacks everywhere."], "bad": ["We were starving and found nothing to eat.", "One snack cart for all these people?"] },
-  "toilets": { "good": ["Clean toilets, short queues. Rare!"], "bad": ["Where are the toilets?!", "Queued 20 minutes for the loo."] },
-  "clean":   { "good": ["Spotless, someone sweeps all the time.", "So clean you could eat off the paths."], "bad": ["Litter everywhere near the food.", "The bins were overflowing."] },
-  "beauty":  { "good": ["What a beautiful place, flowers everywhere!", "At night with the lights it's magic."], "bad": ["It looks a bit bare.", "Needs some flowers and trees."] },
-  "access":  { "good": ["Step-free everywhere, my wheelchair went all around.", "Easy with the pram, benches to rest. Thank you!"], "bad": ["The gravel paths are hard with a wheelchair.", "No accessible toilet, we had to leave."] },
-  "value":   { "good": ["Great value for one ticket!", "Cheap and cheerful."], "bad": ["Too expensive for what you get.", "That ticket price is a joke."] },
-  "power":   { "bad": ["The lights went out in the middle of the show!", "Half the rides had no power."] },
-  "broken":  { "bad": ["The {x} was broken all afternoon.", "We queued for the {x} and it broke down."] }
+  "fun": {
+   "good": [
+    "We stayed until the very end!",
+    "The kids want to come back tomorrow.",
+    "So much to do, I lost my voice laughing."
+   ],
+   "bad": [
+    "Not much to do, we left early.",
+    "Two rides and a tent? Bit thin.",
+    "The queues were longer than the fun."
+   ]
+  },
+  "food": {
+   "good": [
+    "Best currywurst this side of the Spree.",
+    "Lovely snacks everywhere."
+   ],
+   "bad": [
+    "We were starving and found nothing to eat.",
+    "One snack cart for all these people?"
+   ]
+  },
+  "toilets": {
+   "good": [
+    "Clean toilets, short queues. Rare!"
+   ],
+   "bad": [
+    "Where are the toilets?!",
+    "Queued 20 minutes for the loo."
+   ]
+  },
+  "clean": {
+   "good": [
+    "Spotless, someone sweeps all the time.",
+    "So clean you could eat off the paths."
+   ],
+   "bad": [
+    "Litter everywhere near the food.",
+    "The bins were overflowing."
+   ]
+  },
+  "beauty": {
+   "good": [
+    "What a beautiful place, flowers everywhere!",
+    "At night with the lights it's magic."
+   ],
+   "bad": [
+    "It looks a bit bare.",
+    "Needs some flowers and trees."
+   ]
+  },
+  "access": {
+   "good": [
+    "Step-free everywhere, my wheelchair went all around.",
+    "Easy with the pram, benches to rest. Thank you!"
+   ],
+   "bad": [
+    "The gravel paths are hard with a wheelchair.",
+    "No accessible toilet, we had to leave."
+   ]
+  },
+  "value": {
+   "good": [
+    "Great value for one ticket!",
+    "Cheap and cheerful."
+   ],
+   "bad": [
+    "Too expensive for what you get.",
+    "That ticket price is a joke."
+   ]
+  },
+  "power": {
+   "bad": [
+    "The lights went out in the middle of the show!",
+    "Half the rides had no power."
+   ]
+  },
+  "broken": {
+   "bad": [
+    "The {x} was broken all afternoon.",
+    "We queued for the {x} and it broke down."
+   ]
+  }
+ },
+ "arcade": {
+  "maxPerGame": 60,
+  "minPerGame": 5,
+  "perDay": 400,
+  "about": "Micro Mondis for Mond Mini Land from every mini-game round, by score."
+ },
+ "exchange": {
+  "rate": 25,
+  "maxPerDay": 100,
+  "packs": [
+   10,
+   25,
+   50,
+   100
+  ],
+  "about": "1 Mondino = 25 Micro Mondis. Only this way round."
+ },
+ "ads": {
+  "boost": 0.05,
+  "max": 2,
+  "about": "Each billboard with the next Zirkus Mond show brings 5% more visitors (2 at most)."
  }
 }
