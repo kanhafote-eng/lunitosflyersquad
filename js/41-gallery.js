@@ -62,22 +62,6 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
 document.addEventListener('mq-sight-removed',e=>{const id=String(e.detail||'');G.items=G.items.filter(x=>x.id!==id);G.picks=G.picks.filter(x=>x.id!==id);if(G.week&&G.week.id===id)G.week=null;delete G.byId[id];if(currentView==='gallery')paint()});
 window.galleryScreen=function(){const again=currentView==='gallery'&&G.items.length;currentView='gallery';paint();if(!again)load()};
 const _g=go;go=function(v){if(v==='gallery'){try{window.mqHistPush&&mqHistPush(v)}catch(e){}G.items=[];G.next=null;return galleryScreen()}return _g.apply(this,arguments)};
-/* ---------- icon buttons on the left of the main screen ---------- */
-const SVG=p=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
-const QI=()=>window.mqQuickIcons||{};
-const LEFT=[   /* build 60: the same one-tap actions as the menu */
- {k:'drop',label:'I left flyers',attrs:{view:'q-flyers'},svg:()=>QI().flyers},
- {k:'poster',label:'I put up a poster',attrs:{view:'q-poster'},svg:()=>QI().poster},
- {k:'stickers',label:'I stuck stickers',attrs:{view:'q-stickers'},svg:()=>QI().stickers},
- {k:'spot',label:'I found a sticker',attrs:{view:'q-found'},svg:()=>QI().found},
- {k:'discover',label:'Add a place',attrs:{view:'q-place'},svg:()=>QI().place},
- {k:'gallery',label:'Sticker Gallery',attrs:{view:'gallery'},svg:()=>SVG('<rect x="3" y="7" width="14" height="13" rx="2"/><path d="M7 4h12a2 2 0 0 1 2 2v11"/><path d="m3 17 4-4 4 4 2-2 4 4"/><circle cx="12.5" cy="11" r="1.2"/>')}];
-function place(){if(currentView!=='map'&&currentView!=='menu')return;const host=document.querySelector('.map-world');if(!host)return;
-  LEFT.forEach((x,i)=>{if(host.querySelector('.mq57-l[data-k="'+x.k+'"]'))return;
-    const b=document.createElement('button');b.type='button';b.className='world-shortcut mq57-l';b.dataset.k=x.k;b.dataset.i=i;
-    Object.entries(x.attrs).forEach(([a,v])=>b.dataset[a]=v);b.setAttribute('aria-label',x.label);b.title=x.label;b.innerHTML=x.svg()||'';
-    b.addEventListener('click',()=>{try{window.mqDiag&&mqDiag('tap',x.k==='gallery'?'gallery':x.k==='spot'?'spotted':x.k,'left')}catch(e){}});
-    host.appendChild(b)})}
-const _go=go;go=function(){const r=_go.apply(this,arguments);setTimeout(place,30);return r};
-setInterval(()=>{try{place()}catch(e){}},1500);
+/* build 62: the icons that were on the left of the main screen are now the side menu (44-drawer.js) */
+document.querySelectorAll('.mq57-l').forEach(b=>b.remove());
 })();
