@@ -415,7 +415,8 @@ function portalPop(){const v=V;return `<div class="mq33-pop mq59-pop"><span clas
 function addMiniPortal(map,markers){const Lf=window.L;if(!Lf||!Lf.divIcon)return;let hq=[52.50336,13.4557];try{const pts=window.mqPoints&&mqPoints(),m=(pts||[]).find(p=>p.main||p.id==='hq');if(m&&isFinite(m.lat))hq=[+m.lat,+m.lng]}catch(e){}
   const ic=Lf.divIcon({className:'mq59-portal',html:`<i></i>${TENT_SVG}`,iconSize:[56,56],iconAnchor:[28,28],popupAnchor:[0,-24]});
   const mk=Lf.marker([hq[0]-0.0006,hq[1]-0.00045],{icon:ic,zIndexOffset:520,title:'Mond Mini Land'}).bindPopup(portalPop());mk.on('popupopen',()=>{try{mk.setPopupContent(portalPop())}catch(e){}});mk._mqMini=true;mk.addTo(map);markers.push(mk)}
-function wrapHq(){const _addHq=window.mqAddHq;if(!_addHq||_addHq._mini)return;const w=function(map,markers){const r=_addHq.apply(this,arguments);try{addMiniPortal(map,markers)}catch(e){}return r};w._mini=true;window.mqAddHq=w;
+function wrapHq(){return;   /* build 62: Mini Land is opened from the Games button, not from the map */
+  const _addHq=window.mqAddHq;if(!_addHq||_addHq._mini)return;const w=function(map,markers){const r=_addHq.apply(this,arguments);try{addMiniPortal(map,markers)}catch(e){}return r};w._mini=true;window.mqAddHq=w;
   try{if(typeof leafletInstance!=='undefined'&&leafletInstance&&typeof refreshMarkers==='function')refreshMarkers()}catch(e){}}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',wrapHq);else setTimeout(wrapHq,0);   /* after the other map scripts (portals load later) */
 window.mqMini={bank,showAd,fit:()=>fit(),view:()=>V,visitView:()=>VV,call,cam,tap,setMode:(m,k)=>{mode=m;if(k)pathKind=k;markTools();sheet()},tileAt:(x,y)=>tileAt(x,y),proj:(x,y)=>proj(x,y,0),agents:()=>agents,staff:()=>staffA,thumb,visit};

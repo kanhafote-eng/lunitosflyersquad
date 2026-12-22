@@ -34,7 +34,8 @@ function addPortals(map,markers){portals().forEach(p=>{const G=GAMES[p.game];
   const ic=L.divIcon({className:'mq33-portal'+(reduce()?' still':''),html:`<i style="--c:${G.color}"></i><b style="--c:${G.color}"></b>`,iconSize:[58,58],iconAnchor:[29,29],popupAnchor:[0,-24]});
   const m=L.marker([p.lat,p.lng],{icon:ic,zIndexOffset:500,title:G.name+' portal'}).bindPopup(popup(p));m.on('popupopen',()=>{try{m.setPopupContent(popup(p))}catch(e){}});m._mqPortal=p;m.addTo(map);markers.push(m)})}
 const _add=window.mqAddHq;
-if(_add)window.mqAddHq=function(map,markers){const r=_add.apply(this,arguments);try{addPortals(map,markers)}catch(e){}return r};
+/* build 62: no portals on the map any more; the games are behind the Games button on the right */
+void _add;void addPortals;
 /* ---------- the stage ---------- */
 let stage=null;
 function closeStage(){if(stage){try{stage.stop&&stage.stop()}catch(e){}stage.el.remove();stage=null}document.body.classList.remove('mq33-open')}
