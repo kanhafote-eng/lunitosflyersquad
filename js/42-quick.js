@@ -1,5 +1,5 @@
 /* MondQuest · build 60: one action = one button = one screen.
-   I left flyers · I put up a poster · I stuck stickers · I found a sticker · Add a place · Get material.
+   Flyers (with stickers and posters as extras) · Stickers (a photo of one you saw) · New location · Get material.
    The phone finds where you are and proposes the nearest place; you choose how many with big buttons and press Done.
    No material bag: anyone can tell us where they left Zirkus Mond material (daily limits, and the team can undo a delivery).
    Every screen reuses the game's own saving code (processLog, submitSpotted, saveNewPlace), so points, sync and the map
@@ -18,13 +18,18 @@ const ICONS={
  gallery:SVG('<rect x="3" y="7" width="14" height="13" rx="2"/><path d="M7 4h12a2 2 0 0 1 2 2v11"/><path d="m3 17 4-4 4 4 2-2 4 4"/><circle cx="12.5" cy="11" r="1.2"/>')};
 window.mqQuickIcons=ICONS;
 const K={
- flyers:{view:'q-flyers',title:'I left flyers',lead:'Where did you leave Zirkus Mond flyers?',mat:'flyers',log:'drop',qty:[5,10,20,50],def:10,unit:'flyers',col:'#FFD23F'},
- poster:{view:'q-poster',title:'I put up a poster',lead:'Where did you put up a Zirkus Mond poster?',mat:'posters',log:'poster',qty:[1,2,3,5],def:1,unit:'posters',col:'#FF9F5A'},
- stickers:{view:'q-stickers',title:'I stuck stickers',lead:'Where did you stick Zirkus Mond stickers?',mat:'stickers',log:'stickers',qty:[1,3,5,10],def:3,unit:'stickers',col:'#5CF2C8'},
- found:{view:'q-found',title:'I found a sticker',lead:'Found a Zirkus Mond sticker in the street? Snap it!',col:'#FF6B8B'},
- place:{view:'q-place',title:'Add a place',lead:'A café, shop or bar that welcomes our flyers.',col:'#7FD8FF'},
+ flyers:{view:'q-flyers',title:'Flyers',lead:'Where in Berlin did you leave Zirkus Mond flyers?',mat:'flyers',log:'drop',qty:[5,10,20,50],def:10,unit:'flyers',col:'#FFD23F'},
+ found:{view:'q-found',title:'Stickers',lead:'Seen a Zirkus Mond sticker? Anywhere in the world: snap it!',col:'#FF6B8B'},
+ place:{view:'q-place',title:'New location',lead:'A café, shop or bar in Berlin that welcomes our flyers.',col:'#5CF2C8'},
  get:{view:'q-get',title:'Get material',lead:'Flyers, posters and stickers are free at Zirkus Mond.',col:'#FFD666'}};
 window.mqQuick=K;
+/* build 62: stickers and posters are extras of the Flyers screen (they were separate actions) */
+const EX={stickers:{log:'stickers',label:'I also stuck stickers',qty:[1,3,5,10],def:3,pts:()=>P().stickerPerItem||1},
+ posters:{log:'poster',label:'I also put up a poster',qty:[1,2,3],def:1,pts:()=>P().posterPerItem||20}};
+const EXV={'q-stickers':'stickers','q-poster':'posters'};
+/* flyers and new locations count only in Berlin; stickers can be reported anywhere */
+const inBerlin=p=>!!p&&+p.lat>52.30&&+p.lat<52.72&&+p.lng>13.00&&+p.lng<13.80;
+window.mqInBerlin=inBerlin;
 const VIEWS={};Object.keys(K).forEach(k=>VIEWS[K[k].view]=k);
 let Q=null;
 const u16=()=>{try{return !!(window.mqAgeU16&&mqAgeU16())}catch(e){return false}};
@@ -32,15 +37,13 @@ const distM=(a,b)=>haversineKm(a,b)*1000;
 const fmtM=m=>m<1000?Math.round(m/5)*5+' m':(m/1000).toFixed(1)+' km';
 const typeIc=t=>{try{return typeMeta(t)[1]}catch(e){return '📍'}};
 function reward(){const k=Q.kind,p=P(),n=Q.qty||0;
-  if(k==='flyers')return Math.round(n*(p.deliverPerItem||.2)*10)/10;
-  if(k==='poster')return n*(p.posterPerItem||20)+(Q.file?(p.deliveryPhoto||0):0);
-  if(k==='stickers')return n*(p.stickerPerItem||1);
+  if(k==='flyers'){let r=n*(p.deliverPerItem||.2);Object.keys(EX).forEach(x=>{if(Q.ex[x])r+=Q.ex[x]*EX[x].pts()});return Math.round(r*10)/10}
   if(k==='place')return p.discover||10;
   return null}
 /* ---------- where are you? ---------- */
 function places(){try{return activePlaces().filter(p=>Number.isFinite(+p.lat)&&Number.isFinite(+p.lng))}catch(e){return []}}
 function nearest(){if(!Q.pos){Q.near=[];return}Q.near=places().map(p=>({p,d:distM(Q.pos,{lat:+p.lat,lng:+p.lng})})).filter(x=>x.d<=150).sort((a,b)=>a.d-b.d).slice(0,4);
-  if(Q.kind==='flyers'||Q.kind==='poster'||Q.kind==='stickers'){if(!Q.fixedPlace&&(!Q.placeId||Q.placeId==='new'||!Q.near.some(x=>x.p.id===Q.placeId)))Q.placeId=Q.near.length?Q.near[0].p.id:'new'}}
+  if(Q.kind==='flyers'){if(!Q.fixedPlace&&(!Q.placeId||Q.placeId==='new'||!Q.near.some(x=>x.p.id===Q.placeId)))Q.placeId=Q.near.length?Q.near[0].p.id:'new'}}
 function locate(){Q.status='locating';paintWhere();
   const go2=(pos,acc)=>{if(!Q||Q.lock)return;Q.pos=pos;Q.acc=acc;Q.status='ok';nearest();paintWhere();mapTo(true);lookup()};
   /* a fresh position (at most 5 s old): you may have walked since the last time the phone looked */
@@ -84,14 +87,19 @@ function bindPick(el){el.querySelectorAll('[data-pick]').forEach(b=>b.onclick=()
 /* ---------- the screens ---------- */
 function qtyHtml(){const k=K[Q.kind];return `<h2 class="q-h">How many ${k.unit}?</h2><div class="q-qty" role="group" aria-label="How many">${k.qty.map(n=>`<button type="button" class="q-n${Q.qty===n?' on':''}" data-qn="${n}">${n}</button>`).join('')}
   <span class="q-step"><button type="button" data-qd="-1" aria-label="One less">−</button><b>${Q.qty}</b><button type="button" data-qd="1" aria-label="One more">+</button></span></div>`}
+function exHtml(){return `<h2 class="q-h">Extras <small>(optional)</small></h2>`+Object.keys(EX).map(x=>{const d=EX[x],v=Q.ex[x];
+  return `<div class="q-ex${v?' on':''}"><button type="button" class="q-xt" data-qx="${x}" aria-pressed="${v?'true':'false'}"><span class="q-box" aria-hidden="true">${v?'✓':''}</span>${ICONS[x==='posters'?'poster':'stickers']}<b>${E(d.label)}</b><small>+${d.pts()} each</small></button>
+   ${v?`<div class="q-qty" role="group" aria-label="How many ${x}">${d.qty.map(n=>`<button type="button" class="q-n${v===n?' on':''}" data-qxn="${x}:${n}">${n}</button>`).join('')}<span class="q-step"><button type="button" data-qxd="${x}:-1" aria-label="One less">−</button><b>${v}</b><button type="button" data-qxd="${x}:1" aria-label="One more">+</button></span></div>`:''}</div>`}).join('')}
 function photoHtml(required){if(u16())return '';return `<label class="q-photo${required?' big':''}${Q.preview?' has':''}"><input type="file" accept="image/*" ${required?'capture="environment"':''} class="q-file" aria-label="${required?'Take a photo of the sticker':'Add a photo'}">
   ${Q.preview?`<img src="${E(Q.preview)}" alt="Your photo">`:`<span>${window.cameraIcon?cameraIcon():'📷'}</span>`}<b>${Q.preview?'Change photo':required?'Take a photo of the sticker':'Add a photo (optional)'}</b>${!required&&Q.kind==='poster'?`<small>+${P().deliveryPhoto||2} Mondinos</small>`:''}</label>`}
 function doneLabel(){const r=reward();if(Q.kind==='found')return '✓ Done';return '✓ Done'+(r?` · +${r} Mondinos`:'')}
-function ready(){const k=Q.kind;if(k==='found')return !!Q.pos&&(u16()||!!Q.file)&&(u16()||Q.consent);if(k==='place')return !!Q.pos&&!!(Q.name||'').trim()&&!!Q.type;if(k==='get')return true;return !!Q.qty&&!!Q.placeId&&(Q.placeId!=='new'||!!Q.pos)}
+function spotPos(){if(Q.placeId&&Q.placeId!=='new'){const p=places().find(x=>x.id===Q.placeId)||Q.fixedPlace;if(p)return{lat:+p.lat,lng:+p.lng}}return Q.pos}
+function ready(){const k=Q.kind;if(k==='found')return !!Q.pos&&(u16()||!!Q.file)&&(u16()||Q.consent);if(k==='place')return !!Q.pos&&inBerlin(Q.pos)&&!!(Q.name||'').trim()&&!!Q.type;if(k==='get')return true;return !!Q.qty&&!!Q.placeId&&(Q.placeId!=='new'||!!Q.pos)&&inBerlin(spotPos())}
 function paintDone(){const b=document.querySelector('.q-done');if(!b||!Q)return;b.disabled=!ready()||!!Q.busy;b.textContent=Q.busy?'Saving…':doneLabel();
-  const why=document.querySelector('.q-why');if(why){const k=Q.kind;why.textContent=ready()?'':k==='found'?(!Q.file&&!u16()?'Take the photo first.':!Q.pos?'Tap the map where the sticker is.':!Q.consent&&!u16()?'Tick “Sounds good!” so we can show your photo.':''):k==='place'?(!(Q.name||'').trim()?'Give the place a name.':!Q.type?'Choose what kind of place it is.':!Q.pos?'Tap the map where the place is.':''):(!Q.placeId?'Choose where, or tap the map.':'')}}
+  const why=document.querySelector('.q-why');if(why){const k=Q.kind;why.textContent=ready()?'':k==='found'?(!Q.file&&!u16()?'Take the photo first.':!Q.pos?'Tap the map where the sticker is.':!Q.consent&&!u16()?'Tick “Sounds good!” so we can show your photo.':''):k==='place'?(!(Q.name||'').trim()?'Give the place a name.':!Q.type?'Choose what kind of place it is.':!Q.pos?'Tap the map where the place is.':!inBerlin(Q.pos)?'New locations are for Berlin only. Seen a sticker? Use Stickers: it works everywhere.':''):(!Q.placeId?'Choose where, or tap the map.':!inBerlin(spotPos())?'Flyers count only in Berlin. Seen a sticker? Use Stickers: it works everywhere.':'')}}
 function screen(kind,opt){opt=opt||{};destroy();const k=K[kind];
-  Q={kind,status:'',pos:null,near:[],placeId:null,qty:k.def||0,file:null,preview:'',addr:null,name:'',type:'',spot:'',consent:false,busy:false,search:false,find:''};
+  Q={kind,ex:{stickers:0,posters:0},status:'',pos:null,near:[],placeId:null,qty:k.def||0,file:null,preview:'',addr:null,name:'',type:'',spot:'',consent:false,busy:false,search:false,find:''};
+  if(opt.ex&&EX[opt.ex])Q.ex[opt.ex]=EX[opt.ex].def;
   if(opt.placeId){const p=places().find(x=>x.id===opt.placeId);if(p){Q.fixedPlace=p;Q.placeId=p.id}}
   currentView=k.view;
   const ic=ICONS[kind==='get'?'get':kind];
@@ -99,9 +107,9 @@ function screen(kind,opt){opt=opt||{};destroy();const k=K[kind];
   if(kind==='get'){const pts=(()=>{try{return (window.mqPoints&&mqPoints())||[]}catch(e){return []}})(),hq=pts[0];
     body=`<ol class="q-steps"><li><b>Come to Zirkus Mond</b><span>${E(hq&&hq.name||'Zirkus Mond')}${hq&&hq.address?' · '+E(hq.address):''}. Ask the team for flyers, posters and stickers. They are free.</span></li>
       <li><b>Leave them around town</b><span>In cafés, shops, bars, community centres… Always ask before you leave them.</span></li>
-      <li><b>Tell us with one tap</b><span>Use <b>I left flyers</b>, <b>I put up a poster</b> or <b>I stuck stickers</b>. You earn Mondinos for each one.</span></li></ol>
+      <li><b>Tell us with one tap</b><span>Open <b>Flyers</b> in the side menu. Stickers and posters you put up go in the same form. You earn Mondinos for each one.</span></li></ol>
       ${pts.length>1?`<h2 class="q-h">Where to pick them up</h2><ul class="q-points">${pts.map(p=>`<li>${p.main||p.id==='hq'?'🎪':'🌙'} <b>${E(p.name||'')}</b>${p.address?`<small>${E(p.address)}</small>`:''}</li>`).join('')}</ul>`:''}
-      <div class="q-row"><button type="button" class="button primary q-go" data-view="q-flyers">${ICONS.flyers} I left flyers</button></div>
+      <div class="q-row"><button type="button" class="button primary q-go" data-view="q-flyers">${ICONS.flyers} Flyers</button></div>
       <button type="button" class="q-link" data-view="pickup">At the circus right now? Show your QR to the team: +${P().pickup||5} Mondinos</button>`}
   else{const where=`<div class="q-mapbox"><div id="q-map" class="q-map" aria-label="Map: tap to set the spot"></div></div>
       <div class="q-addr"><label class="q-field"><span>Address</span><input class="q-addrin" type="search" enterkeyhint="search" placeholder="Street and number, or the name of a place" autocomplete="off" aria-autocomplete="list" aria-controls="q-sugg"></label><ul class="q-sugg" id="q-sugg" role="listbox" hidden></ul></div>
@@ -111,7 +119,7 @@ function screen(kind,opt){opt=opt||{};destroy();const k=K[kind];
       <h2 class="q-h">What kind of place?</h2><div class="q-chips q-types" role="group" aria-label="Kind of place">${(CONFIG.types||[]).map(([id,em,l])=>`<button type="button" class="q-chip" data-qt="${E(id)}">${em} ${E(l)}</button>`).join('')}</div>
       <h2 class="q-h">Where is it?</h2>${where}
       <label class="q-field"><span>Where do you leave material? <small>(optional)</small></span><input class="q-spot" maxlength="140" placeholder="e.g. on the table by the door, ask the barista"></label>`;
-    else body=`<h2 class="q-h">Where?</h2>${where}<div class="q-qtybox">${qtyHtml()}</div>${photoHtml(false)}`}
+    else body=`<h2 class="q-h">Where?</h2>${where}<div class="q-qtybox">${qtyHtml()}</div><div class="q-exbox">${exHtml()}</div>`}
   shell(`<section class="card q-card" style="--qc:${k.col}"><button class="button quiet small" data-view="menu">← Map</button>
     <header class="q-head"><span class="q-ic">${ic}</span><div><h1>${E(k.title)}</h1><p>${E(k.lead)}</p></div></header>${body}
     ${kind==='get'?'':`<p class="q-why" role="status"></p><button type="button" class="button primary q-done" disabled>${doneLabel()}</button>`}</section>`);
@@ -139,6 +147,9 @@ function bind(root){
   const ai=root.querySelector('.q-addrin');if(ai){ai.oninput=()=>suggest(ai.value);ai.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();const b=document.querySelector('.q-sugg button');if(b)b.click()}}}
   root.querySelectorAll('[data-qn]').forEach(b=>b.onclick=()=>{Q.qty=+b.dataset.qn;rePaintQty()});
   root.querySelectorAll('[data-qd]').forEach(b=>b.onclick=()=>{Q.qty=Math.max(1,Math.min(999,(Q.qty||0)+(+b.dataset.qd)));rePaintQty()});
+  root.querySelectorAll('[data-qx]').forEach(b=>b.onclick=()=>{const x=b.dataset.qx;Q.ex[x]=Q.ex[x]?0:EX[x].def;rePaintEx()});
+  root.querySelectorAll('[data-qxn]').forEach(b=>b.onclick=()=>{const [x,n]=b.dataset.qxn.split(':');Q.ex[x]=+n;rePaintEx()});
+  root.querySelectorAll('[data-qxd]').forEach(b=>b.onclick=()=>{const [x,d]=b.dataset.qxd.split(':');Q.ex[x]=Math.max(1,Math.min(999,(Q.ex[x]||0)+(+d)));rePaintEx()});
   root.querySelectorAll('[data-qt]').forEach(b=>b.onclick=()=>{Q.type=b.dataset.qt;root.querySelectorAll('[data-qt]').forEach(x=>x.classList.toggle('on',x===b));paintDone()});
   const nm=root.querySelector('.q-name');if(nm)nm.oninput=()=>{Q.name=nm.value;paintDone()};
   const sp=root.querySelector('.q-spot');if(sp)sp.oninput=()=>{Q.spot=sp.value};
@@ -148,6 +159,7 @@ function bind(root){
     catch(e){toast(e.message||'That photo did not work. Try another one.')}};
   const d=root.querySelector('.q-done');if(d)d.onclick=submit}
 function rePaintQty(){const b=document.querySelector('.q-qtybox');if(b){b.innerHTML=qtyHtml();bind(b)}paintDone()}
+function rePaintEx(){const b=document.querySelector('.q-exbox');if(b){b.innerHTML=exHtml();bind(b)}paintDone()}
 function paintDoneReward(){paintDone()}
 function destroy(){if(Q&&Q.map){try{Q.map.remove()}catch(e){}}Q=null}
 /* ---------- saving: the game's own code does the work ---------- */
@@ -162,11 +174,12 @@ function photoInput(){if(!Q.file)return null;const i=document.createElement('inp
 function hiddenForm(html,cls){const f=document.createElement('form');if(cls)f.className=cls;f.hidden=true;f.innerHTML=html;document.body.appendChild(f);return f}
 async function submit(){if(!Q||Q.busy||!ready())return;const k=Q.kind,kk=K[k];Q.busy=true;paintDone();
   try{
-    if(k==='flyers'||k==='poster'||k==='stickers'){let pid=Q.placeId;if(pid==='new')pid=newSpot().id;
-      const f=hiddenForm(`<input name="submitId" value="${uid()}"><input name="${kk.mat}" value="${Q.qty}"><input name="note" value="">`,'log-form');f.dataset.kind=kk.log;f.dataset.place=pid;
-      {const pi=photoInput();if(pi)f.appendChild(pi)}
-      const n0=(state.deliveries||[]).length;processLog(f);f.remove();
-      if((state.deliveries||[]).length>n0){done();return}}
+    if(k==='flyers'){let pid=Q.placeId;if(pid==='new')pid=newSpot().id;
+      /* one delivery for the flyers, and one for each extra: the same rules, points and daily limits as before */
+      const log=(mat,kind,n)=>{const f=hiddenForm(`<input name="submitId" value="${uid()}"><input name="${mat}" value="${n}"><input name="note" value="">`,'log-form');f.dataset.kind=kind;f.dataset.place=pid;
+        const n0=(state.deliveries||[]).length;try{processLog(f)}finally{f.remove()}return (state.deliveries||[]).length>n0};
+      const ex=Object.assign({},Q.ex),ok=log('flyers','drop',Q.qty);   /* saving can close this screen: read the extras first */
+      if(ok){Object.keys(EX).forEach(x=>{if(ex[x])try{log(x,EX[x].log,ex[x])}catch(e){}});if(Q)done();else try{window.mqQuickDone&&mqQuickDone('flyers')}catch(e){}return}}
     else if(k==='found'){const a=Q.addr||{},inBerlin=Q.pos.lat>52.3&&Q.pos.lat<52.7&&Q.pos.lng>13.05&&Q.pos.lng<13.8;
       const country=a.country||(inBerlin?'Germany':'Unknown'),line=[a.venue,a.line,a.city].filter((x,i,r)=>x&&r.indexOf(x)===i).join(', ')||(Q.pos.lat.toFixed(5)+', '+Q.pos.lng.toFixed(5));
       const f=hiddenForm(`<input name="country" value="${E(country)}"><input name="city" value="${E(a.city||(inBerlin?'Berlin':''))}"><input name="street" value="${E(a.line||'')}"><input name="exactAddress" value="${E(line)}"><input name="lat" value="${Q.pos.lat}"><input name="lng" value="${Q.pos.lng}"><input type="checkbox" name="photoOk" ${Q.consent?'checked':''}>`);
@@ -183,10 +196,10 @@ async function submit(){if(!Q||Q.busy||!ready())return;const k=Q.kind,kk=K[k];Q.
 function done(){const k=Q&&Q.kind;destroy();try{window.mqQuickDone&&mqQuickDone(k)}catch(e){}}
 /* ---------- routes: every old way in leads here too ---------- */
 const OLD={spotted:'q-found',discover:'q-place'};
-const _go=go;go=function(v){if(OLD[v])v=OLD[v];if(VIEWS[v]){try{window.mqHistPush&&mqHistPush(v)}catch(e){}return screen(VIEWS[v])}if(Q&&!VIEWS[v])destroy();return _go.apply(this,arguments)};
-const MAP={drop:'flyers',poster:'poster',stickers:'stickers',spotted:'found',discover:'place'};
+const _go=go;go=function(v){if(OLD[v])v=OLD[v];if(EXV[v]){try{window.mqHistPush&&mqHistPush('q-flyers')}catch(e){}return screen('flyers',{ex:EXV[v]})}if(VIEWS[v]){try{window.mqHistPush&&mqHistPush(v)}catch(e){}return screen(VIEWS[v])}if(Q&&!VIEWS[v])destroy();return _go.apply(this,arguments)};
+const MAP={drop:'flyers',poster:'flyers',stickers:'flyers',spotted:'found',discover:'place'},MEX={poster:'posters',stickers:'stickers'};
 const _ha=handleAction;handleAction=function(a,b){
-  if(a==='mission'&&b&&MAP[b.dataset.kind]){const k=MAP[b.dataset.kind];try{window.mqHistPush&&mqHistPush(K[k].view)}catch(e){}screen(k,{placeId:b.dataset.id||''});return}
+  if(a==='mission'&&b&&MAP[b.dataset.kind]){const k=MAP[b.dataset.kind];try{window.mqHistPush&&mqHistPush(K[k].view)}catch(e){}screen(k,{placeId:b.dataset.id||'',ex:MEX[b.dataset.kind]});return}
   if(a==='new-place'){screen('place');return}
   return _ha.apply(this,arguments)};
 window.mqQuickOpen=(k,o)=>screen(k,o);
