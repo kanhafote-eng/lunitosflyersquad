@@ -112,9 +112,9 @@ function guideSteps(){
   const rw=mqVisibleRewards().slice().sort((a,b)=>a.cost-b.cost).slice(0,4);
   /* build 60: three cards, the whole game */
   return[
-   {ic:'tent',t:'Get free flyers',b:'Pick up Zirkus Mond flyers, posters and stickers at the circus. They are free: just ask the team.',chips:[chip('flyer','Flyers'),chip('poster','Posters'),chip('sticker','Stickers')]},
-   {ic:'pin',t:'Leave them around town',b:'In cafés, shops and bars. Then tell us with one tap: “I left flyers”. Found one of our stickers in the street? Snap a photo!',chips:[chip('flyer',fl+' flyers = 1'),chip('poster','Poster +'+fmt(P.posterPerItem)),chip('sticker','Sticker +'+fmt(P.stickerPerItem)),chip('scope','Found +'+CONFIG.spotted.baseBerlin)]},
-   {ic:'moon',t:'Earn Mondinos & play',b:'Every action pays Mondinos. Swap them for real prizes at the circus, dress your Lunito and play the mini-games in the glowing portals.',chips:rw.slice(0,2).map(r=>chip(rewardIcon(r),r.cost)).concat([chip('star','Mini-games'),chip('tent','Mini Land')])}
+   {ic:'flyer',t:'Hand out flyers',b:'Get free Zirkus Mond flyers at the circus and leave them in cafés, shops and bars in Berlin. Then open Flyers in the side menu and tell us where. Stickers and posters go in the same form.',chips:[chip('flyer',fl+' flyers = 1'),chip('sticker','Sticker +'+fmt(P.stickerPerItem)),chip('poster','Poster +'+fmt(P.posterPerItem))]},
+   {ic:'scope',t:'Spot our stickers',b:'Seen a Zirkus Mond sticker? In Berlin or anywhere in the world: open Stickers, snap a photo and put it on the map.',chips:[chip('scope','Photo +'+CONFIG.spotted.baseBerlin+' or more'),chip('globe','Worldwide')]},
+   {ic:'moon',t:'Earn Mondinos & play',b:'Every action pays Mondinos. Swap them for real prizes at the circus, dress your Lunito and play the games behind the controller button.',chips:rw.slice(0,2).map(r=>chip(rewardIcon(r),r.cost)).concat([chip('star','Games'),chip('tent','Mini Land')])}
   ]}
 window.mqGuideSteps=window.mqGuideSteps||[];
 mqRenderGuide=function(){const S=guideSteps();window.mqGuideCount=S.length;const i=Math.min(mqGuideIndex,S.length-1),x=S[i],last=i===S.length-1;

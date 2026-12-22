@@ -2,11 +2,9 @@
    where the order, the groups, hidden buttons and the small line under each one can be changed. */
 window.MQ_MENU={groups:['Help Zirkus Mond','Play & more','Me'],items:[
  {id:'pickup',g:0,ic:'tent',title:'Get material',sub:'Free flyers at the circus',attrs:'data-view="q-get"'},
- {id:'drop',g:0,ic:'flyer',title:'I left flyers',sub:'Tell us where',attrs:'data-view="q-flyers"'},
- {id:'poster',g:0,ic:'poster',title:'I put up a poster',sub:'Tell us where',attrs:'data-view="q-poster"'},
- {id:'stickers',g:0,ic:'sticker',title:'I stuck stickers',sub:'Tell us where',attrs:'data-view="q-stickers"'},
- {id:'spotted',g:0,ic:'scope',title:'I found a sticker',sub:'Snap a photo',attrs:'data-view="q-found"'},
- {id:'discover',g:0,ic:'pin',title:'Add a place',sub:'A café, shop or bar',attrs:'data-view="q-place"'},
+ {id:'drop',g:0,ic:'flyer',title:'Flyers',sub:'Stickers & posters too',attrs:'data-view="q-flyers"'},
+ {id:'spotted',g:0,ic:'scope',title:'Stickers',sub:'Snap one you saw',attrs:'data-view="q-found"'},
+ {id:'discover',g:0,ic:'pin',title:'New location',sub:'A café, shop or bar',attrs:'data-view="q-place"'},
  {id:'mini',g:1,ic:'tent',title:'Mond Mini Land',sub:'Your own circus park',attrs:'data-view="mini"'},
  {id:'gallery',g:1,ic:'frame',title:'Sticker Gallery',sub:'Photos & stars',attrs:'data-view="gallery"'},
  {id:'places',g:1,ic:'globe',title:'Places',sub:'Every place on a list',attrs:'data-view="places"'},

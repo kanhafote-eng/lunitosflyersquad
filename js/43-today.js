@@ -5,10 +5,7 @@
 const E=s=>esc(String(s==null?'':s));
 const GOALS=[
  {k:'flyers',t:'Leave some flyers',view:'q-flyers'},
- {k:'found',t:'Find one of our stickers',view:'q-found'},
- {k:'stickers',t:'Stick some stickers',view:'q-stickers'},
- {k:'poster',t:'Put up a poster',view:'q-poster'},
- {k:'place',t:'Add a new place',view:'q-place'}];
+ {k:'found',t:'Spot one of our stickers',view:'q-found'}];   /* build 62: the two actions of the game */
 const day=()=>new Date().toLocaleDateString('en-CA',{timeZone:'Europe/Berlin'});
 const start=()=>{const d=new Date();d.setHours(0,0,0,0);return d.getTime()};
 const me=()=>String(state.user&&(state.user.code||state.user.id)||'');
