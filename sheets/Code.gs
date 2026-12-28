@@ -95,7 +95,7 @@ var ACTION_ROLE = { sync:'player', pull:'player',
   presenceSync:'player', placeEdit:'player', playerRestore:'player', staffPickups:'staff', staffPickupHandle:'staff', adminImportPlaces:'admin',
   photoUpload:'player', staffSetAge:'staff', adminPhotos:'admin', adminPhotoPick:'admin',
   adminBanner:'admin', adminBannerStop:'admin', adminBanners:'admin',
-  chatSync:'player', flagPlace:'player', act:'player', ranking:'player', adminFlags:'admin', adminFlagResolve:'admin', worldPost:'player', worldGet:'player', worldThumb:'player', worldPhoto:'player', sightDelete:'player', galleryGet:'player', photoStar:'player', recoverPlayer:'player', adminChat:'admin', adminEvents:'admin', adminPickupPoints:'admin', adminChatSetting:'admin', adminChatHide:'admin', adminSetAccess:'admin' };
+  chatSync:'player', flagPlace:'player', act:'player', ranking:'player', adminFlags:'admin', adminFlagResolve:'admin', worldPost:'player', worldGet:'player', worldThumb:'player', worldPhoto:'player', sightDelete:'player', sightMove:'player', adminSightMove:'admin', galleryGet:'player', photoStar:'player', recoverPlayer:'player', adminChat:'admin', adminEvents:'admin', adminPickupPoints:'admin', adminChatSetting:'admin', adminChatHide:'admin', adminSetAccess:'admin' };
 
 function auth_(req, a){
   var need = ACTION_ROLE[a]; if(!need) throw new Error('unknown action');
@@ -383,6 +383,7 @@ var HANDLERS = {
     var start = Math.max(0, Number(req.offset)||0), page = rows.slice(start, start+12);
     var items = page.map(function(r){
       var o = {id:r.PhotoId,url:r.Url,nick:r.Nick,player:r.PlayerCode,country:r.Country,city:r.City,at:r.UploadedAt,pick:r.Pick==='yes',consent:r.Consent,thumb:'',size:Number(r.Size)||0,file:String(r.FileId||'').split('/').pop()};
+      if(/^ph-/.test(String(r.PhotoId))){ var sw = findRow_('World','Id',String(r.PhotoId).slice(3)); if(sw && sw.Kind==='sight'){ o.sid = String(sw.Id); o.lat = Number(sw.Lat); o.lng = Number(sw.Lng); o.text = String(sw.Text||''); o.country = String(sw.Country||o.country||''); } }   // build 63
       try{
         var f = DriveApp.getFileById(r.FileId), b = f.getThumbnail() || f.getBlob(), by = b.getBytes();
         if(by.length<260000) o.thumb = 'data:'+b.getContentType()+';base64,'+Utilities.base64Encode(by);
@@ -1545,6 +1546,30 @@ HANDLERS.sightDelete = function(req){
   if(w.PlayerCode!==p.code) throw new Error('Only who found it can remove it.');
   sightRemove_(id); return {ok:true};
 };
+// build 63: correct where a sticker was found. The finder can do it for 15 days, the admin always.
+// The Mondinos it earned do not change.
+function sightMove_(w, req){
+  var lat = Number(req.lat), lng = Number(req.lng);
+  if(!isFinite(lat) || !isFinite(lng) || Math.abs(lat)>90 || Math.abs(lng)>180) throw new Error('Invalid location.');
+  var text = clean_(req.text,160).trim(); if(!text) throw new Error('Write the address, please.');
+  var country = clean_(req.country,60).trim() || String(w.Country||''), city = clean_(req.city,60).trim();
+  lat = Math.round(lat*100000)/100000; lng = Math.round(lng*100000)/100000;
+  setCells_('World', w._row, {Lat:lat, Lng:lng, Text:text, Country:country});
+  var ph = findRow_('Photos','PhotoId','ph-'+w.Id);
+  if(ph){ var o = {Country:country}; if(city) o.City = city; setCells_('Photos', ph._row, o); }
+  return {ok:true, id:String(w.Id), lat:lat, lng:lng, text:text, country:country};
+}
+HANDLERS.sightMove = function(req){
+  var p = req.player||{}; if(!validCode_(p.code)) throw new Error('bad player code');
+  var w = findRow_('World','Id',clean_(req.id,40)); if(!w || w.Kind!=='sight' || bool_(w.Hidden)) throw new Error('This sticker is not on the map any more.');
+  if(w.PlayerCode!==p.code) throw new Error('Only who found it can correct it.');
+  if(Date.now()-ms_(w.At) > 15*86400000) throw new Error('You can correct a sticker for 15 days after you found it.');
+  return sightMove_(w, req);
+};
+HANDLERS.adminSightMove = function(req){
+  var w = findRow_('World','Id',clean_(req.id,40)); if(!w || w.Kind!=='sight') throw new Error('Sighting not found.');
+  return sightMove_(w, req);
+};
 // the full photo of a sighting, for the big view (the Edge Function turns fileId into a short-lived link)
 HANDLERS.worldPhoto = function(req){
   var id = clean_(req.id,40), w = findRow_('World','Id',id); if(!w || bool_(w.Hidden)) return {ok:true, url:''};
@@ -1572,7 +1597,7 @@ function galItems_(rows, me, stars){
   var looks = galLooks_(rows.map(function(r){ return r.PlayerCode; })), th = {};
   table_('Thumbs').rows.forEach(function(r){ th[r.Id] = r.Data||1; });
   return rows.map(function(r){ var s = stars[r.Id] || {n:0, by:{}};
-    return {id:String(r.Id), nick:String(r.Nick||'Courier'), pid:pid_(r.PlayerCode), look:looks[r.PlayerCode]||{}, text:String(r.Text||''), country:String(r.Country||''),
+    return {id:String(r.Id), nick:String(r.Nick||'Courier'), pid:pid_(r.PlayerCode), look:looks[r.PlayerCode]||{}, text:String(r.Text||''), country:String(r.Country||''), lat:Number(r.Lat), lng:Number(r.Lng),
       at:ms_(r.At), stars:s.n, starred:!!s.by[me], me:r.PlayerCode===me, thumb: th[r.Id]===1 ? '' : String(th[r.Id]||'')}; });
 }
 function galSights_(){
