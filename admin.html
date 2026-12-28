@@ -234,6 +234,10 @@ function drawPhotos(r,items){
  $('#phMore')&&($('#phMore').onclick=async()=>{try{const n=await Api.call('adminPhotos',{pick:phPick,offset:r.next});drawPhotos(n,items.concat(n.items))}catch(e){toast(e.message,1)}});
  $('#phDl').onclick=async()=>{let n=0;for(const p of items){if(!p.download)continue;const a=document.createElement('a');a.href=p.download;a.download=p.file||'photo.jpg';document.body.appendChild(a);a.click();a.remove();n++;await new Promise(z=>setTimeout(z,450))}toast(n?'Downloading '+n+' photos… (allow multiple downloads if your browser asks)':'Nothing to download')};
  document.querySelectorAll('[data-pk]').forEach(b=>b.onclick=async()=>{const on=b.dataset.on!=='1';try{await Api.call('adminPhotoPick',{id:b.dataset.pk,pick:on});b.dataset.on=on?'1':'';b.textContent=on?'⭐ Picked':'☆ Pick';const it=items.find(x=>x.id===b.dataset.pk);if(it)it.pick=on}catch(e){toast(e.message,1)}});
+ document.querySelectorAll('[data-ploc]').forEach(b=>b.onclick=async()=>{const it=items.find(x=>x.id===b.dataset.ploc);if(!it)return;
+  const v=await locEditor({title:'Where was this sticker?',lat:it.lat,lng:it.lng,text:it.text,country:it.country});if(!v)return;
+  try{const r=await Api.call('adminSightMove',{id:it.sid,lat:v.lat,lng:v.lng,text:v.text,country:v.country,city:v.city});Object.assign(it,{lat:r.lat,lng:r.lng,text:r.text,country:r.country});
+   const t=document.querySelector('[data-ptext="'+CSS.escape(it.id)+'"]');if(t)t.textContent='📍 '+[r.text,r.country].filter(Boolean).join(', ');toast('Location saved. Players see it within a minute.')}catch(e){toast(e.message,1)}});
  document.querySelectorAll('[data-pd]').forEach(b=>b.onclick=async()=>{if(!confirm('Delete this photo for good? It also leaves the game map. Download it first if you want to keep it.'))return;try{await Api.call('adminPhotoDelete',{id:b.dataset.pd});toast('Photo deleted');try{D.stats=await Api.call('adminStats')}catch(e){}photosView()}catch(e){toast(e.message,1)}});
  orphansCard()}
 /* build 56: small photos still on the map whose full photo was deleted earlier (or never arrived) */
@@ -243,7 +247,7 @@ async function orphansCard(){let r;try{r=await Api.call('adminSightOrphans')}cat
  $('#body').appendChild(c);
  c.querySelectorAll('[data-od]').forEach(b=>b.onclick=async()=>{if(!confirm('Remove this sighting and its photo from the map?'))return;try{await Api.call('adminSightDelete',{id:b.dataset.od});b.closest('.phc').remove();toast('Removed from the map')}catch(e){toast(e.message,1)}})}
 function photoCard(p){return `<div class="phc"><div class="phimg">${p.thumb?`<img src="${esc(p.thumb)}" alt="Sticker photo by ${esc(p.nick)}" loading="lazy">`:'<span class="hint">No preview</span>'}</div><b>${esc(p.nick)}</b><span class="hint">${esc([p.city,p.country].filter(Boolean).join(', '))} · ${esc(String(p.at).slice(0,10))}${p.size?' · '+fmtB(p.size):''}</span>
- <div class="row" style="flex-wrap:wrap;gap:6px"><button class="sm" data-pk="${esc(p.id)}" data-on="${p.pick?'1':''}">${p.pick?'⭐ Picked':'☆ Pick'}</button>${p.download?`<a class="btn" href="${esc(p.download)}" download="${esc(p.file)}">⬇ Download</a>`:''}<button class="alt sm" data-pd="${esc(p.id)}" title="Delete">🗑</button></div></div>`}
+ <div class="row" style="flex-wrap:wrap;gap:6px"><button class="sm" data-pk="${esc(p.id)}" data-on="${p.pick?'1':''}">${p.pick?'⭐ Picked':'☆ Pick'}</button>${p.download?`<a class="btn" href="${esc(p.download)}" download="${esc(p.file)}">⬇ Download</a>`:''}<button class="alt sm" data-pd="${esc(p.id)}" title="Delete">🗑</button>${p.sid?`<button class="alt sm" data-ploc="${esc(p.id)}">📍 Location</button>`:''}</div>${p.sid?`<span class="hint" data-ptext="${esc(p.id)}">📍 ${esc([p.text,p.country].filter(Boolean).join(', ')||'no address')}</span>`:''}</div>`}
 
 
 const NEW={Rewards:{id:'',name:'',category:'merch',cost:50,stock:10,active:true},Cosmetics:{id:'',name:'',kind:'accessory',cost:5,rank:1,active:true},Gadgets:{id:'',name:'',cost:5,rank:1,comet:0,meteor:0,nebula:0,void:0,rings:0,active:true},Combos:{id:'',stat:'places',at:5,bonus:10,label:''},Ranks:{rank:'',name:'',earned:0},Places:{id:'',name:'',type:'cafe',posterSize:'A4',address:'',lat:52.51,lng:13.45,spot:'',notes:'',active:true,status:'approved',addedBy:'admin'},News:{id:'',title:'',body:'',image:'',type:'new flyers',active:true}};
@@ -253,10 +257,12 @@ function editor(){const t=D[tab],h=t.headers,rows=t.rows,lock=LOCK[tab]||[];
  $('#body').innerHTML=`${tab==='Places'&&sub.length?`<div class="card"><h2>Places to check (${sub.length})</h2><p class="hint">New places go live at once, marked “unverified”. Approve to remove the mark, or remove the place. Places with several reports hide themselves until you decide.</p>${sub.map(r=>`<div class="row" style="margin:6px 0"><b style="flex:1">${esc(r.name)} <span class="hint">${esc(r.type)} · ${esc(r.address)} · ${esc(r.addedBy)} · <a style="color:#5AB0FF" target="_blank" rel="noopener" href="https://www.openstreetmap.org/?mlat=${esc(r.lat)}&mlon=${esc(r.lng)}#map=18/${esc(r.lat)}/${esc(r.lng)}">map</a></span></b><button class="good" data-a="${esc(r.id)}">Approve</button><button class="bad" data-x="${esc(r.id)}">Reject</button></div>`).join('')}</div>`:''}
 ${tab==='Places'?csvCard():''}
  <div class="card">${tab==='Cosmetics'||tab==='Gadgets'?'<p class="hint">Costs must be between 3 and 10 Mondinos.</p>':''}${tab==='Config'?'<p class="hint">Change only the Value column. Per-flyer points are decimals (0.2 = 5 flyers for 1 point).</p>':''}${tab==='Rewards'||tab==='Places'||tab==='News'||tab==='Cosmetics'||tab==='Gadgets'?'<p class="hint">Do not delete items players already used: untick “active” instead.</p>':''}
- <div class="grid"><table><tr>${h.map(k=>`<th>${esc(k)}</th>`).join('')}<th></th></tr>${rows.map((r,i)=>`<tr>${h.map(k=>cell(r,i,k,lock.includes(k))).join('')}<td>${NEW[tab]?`<button class="bad" data-del="${i}" style="min-height:34px;padding:2px 8px">✕</button>`:''}</td></tr>`).join('')}</table></div>
+ <div class="grid"><table><tr>${h.map(k=>`<th>${esc(k)}</th>`).join('')}<th></th></tr>${rows.map((r,i)=>`<tr>${h.map(k=>cell(r,i,k,lock.includes(k))).join('')}<td style="white-space:nowrap">${tab==='Places'?`<button class="alt" data-loc="${i}" title="Set on the map" style="min-height:34px;padding:2px 8px">📍</button> `:''}${NEW[tab]?`<button class="bad" data-del="${i}" style="min-height:34px;padding:2px 8px">✕</button>`:''}</td></tr>`).join('')}</table></div>
  <div class="row" style="margin-top:10px">${NEW[tab]?'<button class="alt" id="add">+ Add row</button>':''}<button id="save">Save ${esc(tab)}</button></div></div>`;
  document.querySelectorAll('[data-c]').forEach(el=>el.onchange=()=>{const[i,k]=el.dataset.c.split('|');rows[i][k]=el.type==='checkbox'?el.checked:(el.type==='number'?Number(el.value):el.value)});
  document.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{if(confirm('Remove this row?')){rows.splice(+b.dataset.del,1);editor()}});
+ document.querySelectorAll('[data-loc]').forEach(b=>b.onclick=async()=>{const r=rows[+b.dataset.loc];const v=await locEditor({title:r.name||'Place',lat:r.lat,lng:r.lng,text:r.address,noCountry:true});if(!v)return;
+  r.lat=v.lat;r.lng=v.lng;r.address=v.text;editor();toast('Changed. Press “Save Places” to publish it.')});
  $('#add')&&($('#add').onclick=()=>{const n={...NEW[tab]};if('id' in n)n.id=tab.slice(0,2).toLowerCase()+Date.now().toString(36).slice(-4);if(tab==='Ranks')n.rank=rows.length+1;rows.push(n);editor()});
  $('#save').onclick=save;if(tab==='Places')csvBind();
  document.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>review(b.dataset.a,true));document.querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>review(b.dataset.x,false))}
@@ -347,6 +353,34 @@ async function bannersView(){
  $('#bn-go').onclick=async()=>{const t=$('#bn-t').value.trim();if(!t){toast('Write a message first.',1);return}try{await Api.call('adminBanner',{text:t,emoji:$('#bn-e').value.trim()||'📣',hours:Number($('#bn-h').value)});toast('Sent! Players will see it shortly.');bannersView()}catch(e){toast(e.message,1)}};
  document.querySelectorAll('[data-bs]').forEach(b=>b.onclick=async()=>{try{await Api.call('adminBannerStop',{id:b.dataset.bs});toast('Announcement stopped');bannersView()}catch(e){toast(e.message,1)}})}
 
+
+/* ---------- build 63: correct a location on a map (sticker photos, places) ---------- */
+function locEditor(o){return new Promise(async done=>{try{await ppLoadLeaflet()}catch(e){toast(e.message,1);return done(null)}
+ document.querySelectorAll('.le-ov').forEach(x=>x.remove());
+ let pos={lat:Number(o.lat),lng:Number(o.lng)};const had=isFinite(pos.lat)&&isFinite(pos.lng)&&(pos.lat||pos.lng);if(!had)pos={lat:52.5034,lng:13.4557};
+ const ov=document.createElement('div');ov.className='le-ov';ov.innerHTML=`<div class="card le-box"><h2>${esc(o.title||'Location')}</h2><p class="hint">Search an address anywhere in the world, tap the map, or drag the pin. Then check the address text.</p>
+  <div class="row"><input id="le-q" placeholder="Search an address or place" style="flex:1"><button id="le-s" class="alt">Search</button></div><div id="le-res" class="hint"></div>
+  <div id="le-map" style="height:min(50vh,420px);border-radius:12px;margin:8px 0"></div><p class="hint" id="le-ll"></p>
+  <div class="fields"><label>Address (what players see)<input id="le-t" maxlength="160"></label>${o.noCountry?'':'<label>Country<input id="le-c" maxlength="60"></label>'}</div>
+  <div class="row"><button class="alt" id="le-x">Cancel</button><button class="primary" id="le-ok">Use this location</button></div></div>`;
+ document.body.appendChild(ov);$('#le-t').value=o.text||'';if($('#le-c'))$('#le-c').value=o.country||'';
+ let city='';const map=L.map($('#le-map')).setView([pos.lat,pos.lng],had?17:12);L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(map);
+ const mk=L.marker([pos.lat,pos.lng],{draggable:true}).addTo(map),ll=()=>{$('#le-ll').textContent=pos.lat.toFixed(5)+', '+pos.lng.toFixed(5)};ll();
+ const lab=p=>{const street=[p.street,p.housenumber].filter(Boolean).join(' ');return {line:[p.name&&p.name!==p.street?p.name:'',street].filter(Boolean).join(', '),city:p.city||p.town||p.village||p.district||'',country:p.country||''}};
+ const rev=async()=>{try{const j=await (await fetch(`https://photon.komoot.io/reverse?lat=${pos.lat}&lon=${pos.lng}&lang=en`)).json();const f=(j.features||[])[0];if(!f)return;const a=lab(f.properties||{});
+   $('#le-t').value=[a.line,a.city].filter(Boolean).join(', ');city=a.city;if($('#le-c')&&a.country)$('#le-c').value=a.country}catch(e){}};
+ const set=(p,look)=>{pos={lat:+(+p.lat).toFixed(5),lng:+(+p.lng).toFixed(5)};mk.setLatLng([pos.lat,pos.lng]);ll();if(look)rev()};
+ map.on('click',e=>set(e.latlng,true));mk.on('dragend',()=>set(mk.getLatLng(),true));setTimeout(()=>map.invalidateSize(),150);
+ const go=async()=>{const q=$('#le-q').value.trim();if(q.length<3)return;$('#le-res').textContent='Searching…';
+  try{const c=map.getCenter(),j=await (await fetch(`https://photon.komoot.io/api/?limit=6&lang=en&lat=${c.lat}&lon=${c.lng}&q=`+encodeURIComponent(q))).json(),fs=(j.features||[]).filter(f=>f.geometry&&f.geometry.coordinates);
+   $('#le-res').innerHTML=fs.length?fs.map((f,k)=>{const a=lab(f.properties||{});return `<div><a href="#" data-lk="${k}">${esc([a.line,a.city,a.country].filter(Boolean).join(', '))}</a></div>`}).join(''):'No results. Tap the map instead.';
+   ov.querySelectorAll('[data-lk]').forEach(x=>x.onclick=ev=>{ev.preventDefault();const f=fs[+x.dataset.lk],g=f.geometry.coordinates,a=lab(f.properties||{});set({lat:g[1],lng:g[0]},false);map.setView([pos.lat,pos.lng],18);
+    $('#le-t').value=[a.line,a.city].filter(Boolean).join(', ');city=a.city;if($('#le-c')&&a.country)$('#le-c').value=a.country;$('#le-res').textContent=''})}
+  catch(e){$('#le-res').textContent='The address search is not reachable right now. Tap the map instead.'}};
+ $('#le-s').onclick=go;$('#le-q').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();go()}};
+ const close=v=>{try{map.remove()}catch(e){}ov.remove();done(v)};
+ $('#le-x').onclick=()=>close(null);ov.addEventListener('click',e=>{if(e.target===ov)close(null)});
+ $('#le-ok').onclick=()=>{const t=$('#le-t').value.trim();if(!t){toast('Write the address text, please.',1);return}close({lat:pos.lat,lng:pos.lng,text:t,country:$('#le-c')?$('#le-c').value.trim():'',city})}})}
 
 /* ---------- pickup points ---------- */
 const PP_COLORS=['#35E6FF','#6EE7A8','#FFD21F','#FF8A3D','#9A6BFF','#4F8BFF','#F2F2F2'];

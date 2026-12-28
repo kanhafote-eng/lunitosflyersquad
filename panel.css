@@ -116,3 +116,7 @@ td input,td select{min-height:34px;padding:4px 8px;width:100%}
 .mbar{height:6px;border-radius:3px;background:rgba(255,255,255,.08);overflow:hidden}.mbar span{display:block;height:100%;background:#7CFF6B}
 .mside{display:grid;gap:4px;justify-items:end}.mact{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
 .mtx b{display:block}
+/* build 63: location editor (sticker photos, places) */
+.le-ov{position:fixed;inset:0;z-index:9000;background:rgba(3,8,30,.7);display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:16px}
+.le-box{width:min(720px,100%);margin:0}
+.le-box #le-res a{color:#5AB0FF}
