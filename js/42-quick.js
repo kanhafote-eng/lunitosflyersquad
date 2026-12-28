@@ -46,28 +46,41 @@ function nearest(){if(!Q.pos){Q.near=[];return}Q.near=places().map(p=>({p,d:dist
   if(Q.kind==='flyers'){if(!Q.fixedPlace&&(!Q.placeId||Q.placeId==='new'||!Q.near.some(x=>x.p.id===Q.placeId)))Q.placeId=Q.near.length?Q.near[0].p.id:'new'}}
 function locate(){Q.status='locating';paintWhere();
   const go2=(pos,acc)=>{if(!Q||Q.lock)return;Q.pos=pos;Q.acc=acc;Q.status='ok';nearest();paintWhere();mapTo(true);lookup()};
-  /* a fresh position (at most 5 s old): you may have walked since the last time the phone looked */
-  const G=navigator.geolocation,fresh=()=>new Promise((ok,no)=>{if(!G){no({code:0});return}G.getCurrentPosition(ok,e=>{if(e&&e.code===1){no(e);return}G.getCurrentPosition(ok,no,{enableHighAccuracy:false,timeout:12000,maximumAge:60000})},{enableHighAccuracy:true,timeout:15000,maximumAge:5000})});
-  try{fresh().then(p=>go2({lat:p.coords.latitude,lng:p.coords.longitude},p.coords.accuracy),e=>{if(!Q)return;Q.status=e&&e.code===1?'denied':'fail';Q.err=e;paintWhere()})}catch(e){Q.status='fail';paintWhere()}}
+  /* build 63: two questions at once. The network position comes in a second or two and moves the map to you;
+     the GPS position (fresh, at most 5 s old) follows and makes it precise. */
+  const G=navigator.geolocation,my=Q;let got=false,left=2;
+  if(!G){Q.status='fail';paintWhere();return}
+  const ok=fine=>p=>{if(Q!==my)return;if(fine||!got||(p.coords.accuracy||1e9)<(Q.acc||1e9)){got=true;go2({lat:p.coords.latitude,lng:p.coords.longitude},p.coords.accuracy)}},
+    no=e=>{if(Q!==my)return;if(--left>0&&!(e&&e.code===1))return;if(!got){Q.status=e&&e.code===1?'denied':'fail';Q.err=e;paintWhere()}};
+  try{G.getCurrentPosition(ok(false),no,{enableHighAccuracy:false,timeout:10000,maximumAge:60000});
+    G.getCurrentPosition(ok(true),no,{enableHighAccuracy:true,timeout:20000,maximumAge:5000})}catch(e){Q.status='fail';paintWhere()}}
+/* the "Use my location" button on the map: trust the phone again, even after typing or tapping the map */
+function relocate(){if(!Q)return;Q.lock=false;Q.manual=false;Q.typed=false;const inp=document.querySelector('.q-addrin');if(inp){inp.value='';inp.dataset.auto='1'}locate()}
 let lk=0;
 function lookup(){if(!Q||!Q.pos||!window.mqAddr)return;const n=++lk,pos=Q.pos;Q.addr=null;mqAddr.reverse(pos.lat,pos.lng).then(a=>{if(!Q||n!==lk)return;Q.addr=a;paintWhere();
     if(Q.kind==='place'){const f=document.querySelector('.q-name');if(f&&!f.value&&a.venue){f.value=a.venue;Q.name=a.venue}}}).catch(()=>{})}
 function addrLine(){const a=Q.addr;if(!a)return Q.pos?'Your spot on the map':'';return [a.venue,a.line,a.city].filter((x,i,r)=>x&&r.indexOf(x)===i).join(', ')||'Your spot on the map'}
 /* the small map: shows you and the places around; tap it to move your spot */
 function mapInit(){const el=document.getElementById('q-map'),Lf=window.L;if(!el||!Lf||!Lf.map)return;
-  try{const c=Q.pos||(Q.fixedPlace?{lat:+Q.fixedPlace.lat,lng:+Q.fixedPlace.lng}:{lat:52.5030,lng:13.4557});
-    Q.map=Lf.map(el,{zoomControl:false,attributionControl:true,tap:true}).setView([c.lat,c.lng],Q.pos||Q.fixedPlace?17:12);
+  try{const lp=window.mqLastPos&&mqLastPos(864e5),c=Q.pos||(Q.fixedPlace?{lat:+Q.fixedPlace.lat,lng:+Q.fixedPlace.lng}:lp||{lat:52.5030,lng:13.4557});
+    /* build 63: the map opens where you were last seen (not always Berlin), with the neon look */
+    Q.map=Lf.map(el,{zoomControl:Q.kind==='found',attributionControl:true,tap:true}).setView([c.lat,c.lng],Q.pos||Q.fixedPlace?17:lp?15:12);
     const t=(window.mqTileChain?mqTileChain():[{url:'https://tile.openstreetmap.org/{z}/{x}/{y}.png',attribution:'© OpenStreetMap'}])[0];
     Lf.tileLayer(t.url,{attribution:t.attribution,maxZoom:19,subdomains:t.subdomains==null?'abc':t.subdomains}).addTo(Q.map);
+    if(window.mqNeonUpgrade)mqNeonUpgrade(Q.map);
     if(Q.kind!=='place'&&Q.kind!=='found')places().forEach(p=>{const m=Lf.circleMarker([+p.lat,+p.lng],{radius:7,color:'#1f4fa8',weight:2,fillColor:'#FFD666',fillOpacity:.9}).addTo(Q.map);m.on('click',()=>{if(!Q)return;Q.placeId=p.id;Q.fixedPlace=null;paintWhere()})});
-    Q.map.on('click',e=>{if(!Q)return;Q.pos={lat:e.latlng.lat,lng:e.latlng.lng};Q.acc=0;Q.status='ok';Q.manual=true;Q.typed=false;Q.lock=true;Q.fixedPlace=null;nearest();mapTo(false);paintWhere();lookup()});
+    Q.map.on('click',e=>setByHand(e.latlng));
     setTimeout(()=>{try{Q&&Q.map&&Q.map.invalidateSize()}catch(e){}},200)}catch(e){Q.map=null}}
-function mapTo(center){if(!Q||!Q.map||!Q.pos)return;const Lf=window.L;try{if(Q.me)Q.me.setLatLng([Q.pos.lat,Q.pos.lng]);else Q.me=Lf.marker([Q.pos.lat,Q.pos.lng],{icon:Lf.divIcon({className:'q-me',html:'<i></i>',iconSize:[22,22],iconAnchor:[11,11]}),zIndexOffset:900}).addTo(Q.map);
+function setByHand(ll){if(!Q)return;Q.pos={lat:ll.lat,lng:ll.lng};Q.acc=0;Q.status='ok';Q.manual=true;Q.typed=false;Q.lock=true;Q.fixedPlace=null;const inp=document.querySelector('.q-addrin');if(inp&&inp.dataset.auto!=='0')inp.value='';nearest();mapTo(false);paintWhere();lookup()}
+function mapTo(center){if(!Q||!Q.map||!Q.pos)return;const Lf=window.L;try{if(Q.me)Q.me.setLatLng([Q.pos.lat,Q.pos.lng]);else{const drag=Q.kind==='found'||Q.kind==='place';
+    /* build 63: for a sticker or a new location the pin can be dragged */
+    Q.me=Lf.marker([Q.pos.lat,Q.pos.lng],{draggable:drag,autoPan:drag,icon:drag?Lf.divIcon({className:'mq63-pin',html:'<i></i>',iconSize:[30,40],iconAnchor:[15,38]}):Lf.divIcon({className:'q-me',html:'<i></i>',iconSize:[22,22],iconAnchor:[11,11]}),zIndexOffset:900}).addTo(Q.map);
+    if(drag)Q.me.on('dragend',()=>setByHand(Q.me.getLatLng()))}
   if(center)Q.map.setView([Q.pos.lat,Q.pos.lng],17)}catch(e){}}
 function whereHtml(){const k=Q.kind,st=Q.status;
   let head=st==='locating'?'<p class="q-status">📍 Finding where you are…</p>':st==='denied'?`<p class="q-status warn">Your location is switched off. Type the address above or tap the map where you are. <button type="button" class="q-link" data-qhelp>How to switch it on</button></p>`:st==='fail'?'<p class="q-status warn">We could not find you. Type the address above or tap the map.</p>':Q.pos||Q.fixedPlace?`<p class="q-status">📍 ${E(Q.fixedPlace&&!Q.pos?Q.fixedPlace.name:addrLine())}${Q.manual?` <small>(${Q.typed?'typed':'set on the map'})</small>`:''}</p>`:'';
   if(k==='found'||k==='place'){let twin='';if(k==='place'&&Q.pos){const t=places().map(p=>({p,d:distM(Q.pos,{lat:+p.lat,lng:+p.lng})})).filter(x=>x.d<35)[0];if(t)twin=`<p class="q-hint">Already on the map, ${fmtM(t.d)} away: <b>${E(t.p.name)}</b>. If it is the same place, no need to add it.</p>`}
-    return head+`<p class="q-hint">${k==='found'?'Not exactly there? Tap the map where the sticker is.':'Tap the map to move the pin.'}</p>`+twin}
+    return head+`<p class="q-hint">${k==='found'?'Not exactly there? Drag the pin, or tap the map where the sticker is.':'Drag the pin, or tap the map to move it.'}</p>`+twin}
   const chips=[];if(Q.fixedPlace)chips.push(`<button type="button" class="q-chip on" data-pl="${E(Q.fixedPlace.id)}">${typeIc(Q.fixedPlace.type)} ${E(Q.fixedPlace.name)}</button>`);
   Q.near.forEach(x=>{if(Q.fixedPlace&&x.p.id===Q.fixedPlace.id)return;chips.push(`<button type="button" class="q-chip${Q.placeId===x.p.id?' on':''}" data-pl="${E(x.p.id)}">${typeIc(x.p.type)} ${E(x.p.name)} <small>${fmtM(x.d)}</small></button>`)});
   if(Q.pos)chips.push(`<button type="button" class="q-chip${Q.placeId==='new'?' on':''}" data-pl="new">📍 Somewhere else here <small>new spot</small></button>`);
@@ -82,7 +95,7 @@ function paintWhere(){const el=document.querySelector('.q-where');if(!el||!Q)ret
 function bindWhere(el){el.querySelectorAll('[data-pl]').forEach(b=>b.onclick=()=>{Q.placeId=b.dataset.pl;paintWhere();const p=places().find(x=>x.id===Q.placeId);if(p&&Q.map)try{Q.map.setView([+p.lat,+p.lng],17)}catch(e){}});
   const s=el.querySelector('[data-qsearch]');if(s)s.onclick=()=>{Q.search=!Q.search;paintWhere();const i=document.querySelector('.q-find');if(i)i.focus()};
   const i=el.querySelector('.q-find');if(i)i.oninput=()=>{Q.find=i.value;const ul=el.querySelector('.q-search ul');if(ul){ul.innerHTML=searchList();bindPick(el)}};bindPick(el);
-  const h=el.querySelector('[data-qhelp]');if(h)h.onclick=()=>{try{mqLocateHelp(Q.err||{code:1})}catch(e){}}}
+  const h=el.querySelector('[data-qhelp]');if(h)h.onclick=()=>{try{mqLocateHelp(Q.err||{code:1});const r=document.querySelector('.mq49-help [data-retry]');if(r)r.onclick=()=>{document.querySelector('.mq49-help')?.remove();relocate()}}catch(e){}}}
 function bindPick(el){el.querySelectorAll('[data-pick]').forEach(b=>b.onclick=()=>{Q.placeId=b.dataset.pick;Q.search=false;Q.find='';paintWhere();const p=places().find(x=>x.id===Q.placeId);if(p&&Q.map)try{Q.map.setView([+p.lat,+p.lng],17)}catch(e){}})}
 /* ---------- the screens ---------- */
 function qtyHtml(){const k=K[Q.kind];return `<h2 class="q-h">How many ${k.unit}?</h2><div class="q-qty" role="group" aria-label="How many">${k.qty.map(n=>`<button type="button" class="q-n${Q.qty===n?' on':''}" data-qn="${n}">${n}</button>`).join('')}
@@ -111,7 +124,7 @@ function screen(kind,opt){opt=opt||{};destroy();const k=K[kind];
       ${pts.length>1?`<h2 class="q-h">Where to pick them up</h2><ul class="q-points">${pts.map(p=>`<li>${p.main||p.id==='hq'?'🎪':'🌙'} <b>${E(p.name||'')}</b>${p.address?`<small>${E(p.address)}</small>`:''}</li>`).join('')}</ul>`:''}
       <div class="q-row"><button type="button" class="button primary q-go" data-view="q-flyers">${ICONS.flyers} Flyers</button></div>
       <button type="button" class="q-link" data-view="pickup">At the circus right now? Show your QR to the team: +${P().pickup||5} Mondinos</button>`}
-  else{const where=`<div class="q-mapbox"><div id="q-map" class="q-map" aria-label="Map: tap to set the spot"></div></div>
+  else{const where=`<div class="q-mapbox${kind==='found'?' big':''}"><div id="q-map" class="q-map" aria-label="Map: tap to set the spot"></div><button type="button" class="q-loc" data-qloc>📍 Use my location</button></div>
       <div class="q-addr"><label class="q-field"><span>Address</span><input class="q-addrin" type="search" enterkeyhint="search" placeholder="Street and number, or the name of a place" autocomplete="off" aria-autocomplete="list" aria-controls="q-sugg"></label><ul class="q-sugg" id="q-sugg" role="listbox" hidden></ul></div>
       <div class="q-where" aria-live="polite"></div>`;
     if(kind==='found')body=`${photoHtml(true)}${u16()?'':`<div class="q-consent">${window.mqPhotoConsentBox?mqPhotoConsentBox():''}</div>`}<h2 class="q-h">Where was it?</h2>${where}`;
@@ -137,14 +150,24 @@ function suggest(q){const ul=document.querySelector('.q-sugg');if(!ul||!Q)return
     (busy?'<li class="q-hint">Looking for addresses…</li>':(!loc.length&&!addrs.length?'<li class="q-hint">Nothing found. Try the street and number.</li>':''));
     ul.querySelectorAll('[data-sp]').forEach(b=>b.onclick=()=>pickSug(Q.sugg.loc[+b.dataset.sp],true));ul.querySelectorAll('[data-sa]').forEach(b=>b.onclick=()=>pickSug(Q.sugg.addrs[+b.dataset.sa],false))};
   draw([],q.length>=3);if(q.length<3||!window.mqAddr)return;
-  const n=++sugN;sugT=setTimeout(async()=>{try{sugAbort=new AbortController();const r=await mqAddr.search(q,sugAbort.signal);if(n===sugN)draw((r||[]).slice(0,5),false)}catch(e){if(n===sugN&&!(e&&e.name==='AbortError'))draw([],false)}},350)}
+  const n=++sugN;sugT=setTimeout(async()=>{try{sugAbort=new AbortController();const r=await mqAddr.search(q,sugAbort.signal,biasPos());if(n===sugN)draw((r||[]).slice(0,5),false)}catch(e){if(n===sugN&&!(e&&e.name==='AbortError'))draw([],false)}},350)}
+/* build 63: search near the pin (or the middle of the small map), not near Berlin */
+function biasPos(){if(Q&&Q.pos)return Q.pos;try{const c=Q&&Q.map&&Q.map.getCenter();if(c)return{lat:c.lat,lng:c.lng}}catch(e){}return null}
+/* before typing anything: the addresses around the pin */
+function nearSug(){const ul=document.querySelector('.q-sugg'),p=Q&&Q.pos;if(!ul||!p||!window.mqAddr||!mqAddr.nearby)return;clearTimeout(sugT);if(sugAbort)try{sugAbort.abort()}catch(e){}
+  const n=++sugN;Q.sugg={loc:[],addrs:[]};ul.hidden=false;ul.innerHTML='<li class="q-hint">Addresses near you…</li>';
+  sugAbort=new AbortController();mqAddr.nearby(p.lat,p.lng,sugAbort.signal).then(r=>{if(!Q||n!==sugN)return;Q.sugg={loc:[],addrs:r||[]};
+    ul.innerHTML=(r&&r.length?'<li class="q-hint">Near you</li>':'<li class="q-hint">No address found nearby. Type the street and number.</li>')+(r||[]).map((a,i)=>`<li role="option"><button type="button" data-sa="${i}">📍 <b>${E(a.venue||a.line||a.city)}</b><small>${E([a.venue?a.line:'',a.city,a.country].filter(Boolean).join(', '))}</small></button></li>`).join('');
+    ul.querySelectorAll('[data-sa]').forEach(b=>b.onclick=()=>pickSug(Q.sugg.addrs[+b.dataset.sa],false))}).catch(e=>{if(Q&&n===sugN&&!(e&&e.name==='AbortError'))ul.hidden=true})}
 function pickSug(x,isPlace){if(!Q||!x)return;const ul=document.querySelector('.q-sugg'),inp=document.querySelector('.q-addrin');if(ul){ul.hidden=true;ul.innerHTML=''}
   if(isPlace){Q.pos={lat:+x.lat,lng:+x.lng};Q.addr=placeAddr(x);if(K[Q.kind].mat){Q.placeId=x.id;Q.fixedPlace=null}if(inp)inp.value=x.name}
   else{Q.pos={lat:+x.lat,lng:+x.lng};Q.addr=x;if(inp)inp.value=[x.venue,x.line,x.city].filter((v,i,r)=>v&&r.indexOf(v)===i).join(', ');
     if(Q.kind==='place'&&x.venue&&!(Q.name||'').trim()){Q.name=x.venue;const f=document.querySelector('.q-name');if(f)f.value=x.venue}}
   Q.status='ok';Q.manual=true;Q.typed=true;Q.lock=true;nearest();if(isPlace&&K[Q.kind].mat)Q.placeId=x.id;mapTo(true);paintWhere()}
 function bind(root){
-  const ai=root.querySelector('.q-addrin');if(ai){ai.oninput=()=>suggest(ai.value);ai.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();const b=document.querySelector('.q-sugg button');if(b)b.click()}}}
+  const ai=root.querySelector('.q-addrin');if(ai){ai.oninput=()=>{ai.dataset.auto='0';if(!ai.value.trim())nearSug();else suggest(ai.value)};ai.onfocus=()=>{if(!ai.value.trim())nearSug()};
+    if(!window.__mq63sg){window.__mq63sg=1;document.addEventListener('click',e=>{const ul=document.querySelector('.q-sugg');if(ul&&!ul.hidden&&!(e.target.closest&&e.target.closest('.q-addr')))ul.hidden=true},{capture:true})}ai.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();const b=document.querySelector('.q-sugg button');if(b)b.click()}}}
+  root.querySelectorAll('[data-qloc]').forEach(b=>b.onclick=()=>relocate());
   root.querySelectorAll('[data-qn]').forEach(b=>b.onclick=()=>{Q.qty=+b.dataset.qn;rePaintQty()});
   root.querySelectorAll('[data-qd]').forEach(b=>b.onclick=()=>{Q.qty=Math.max(1,Math.min(999,(Q.qty||0)+(+b.dataset.qd)));rePaintQty()});
   root.querySelectorAll('[data-qx]').forEach(b=>b.onclick=()=>{const x=b.dataset.qx;Q.ex[x]=Q.ex[x]?0:EX[x].def;rePaintEx()});
