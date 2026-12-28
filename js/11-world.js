@@ -31,7 +31,7 @@ let sig='',pending=false,pulling=false;
 async function pull(){
   if(pulling||!state.user||!navigator.onLine||!window.mqPost)return;const me=myCode();if(!me)return;pulling=true;
   try{const r=await mqPost({action:'worldGet',player:{code:me,name:state.user.name}});if(!r||!r.ok)return;
-    const s2=(r.drops||[]).map(d=>d.id).join(',')+'|'+(r.sights||[]).map(x=>x.id).join(',')+'|'+JSON.stringify(r.ratings||{})+JSON.stringify(r.mine||{});
+    const s2=(r.drops||[]).map(d=>d.id).join(',')+'|'+(r.sights||[]).map(x=>x.id+':'+x.lat+':'+x.lng+':'+x.text).join(',')+'|'+JSON.stringify(r.ratings||{})+JSON.stringify(r.mine||{});
     if(r.gone&&r.gone.length)forget(r.gone);   /* removed by the admin or on my other phone */
     if(s2===sig)return;sig=s2;
     const haveD=new Set((state.deliveries||[]).filter(d=>!d.remoteW).map(d=>String(d.id))),haveS=new Set((state.spotted||[]).filter(x=>!x.remoteW).map(x=>String(x.id)));
@@ -39,7 +39,9 @@ async function pull(){
     (r.drops||[]).forEach(d=>{if(haveD.has(d.id)||haveD.has(String(d.id).replace(/-[fps]$/,'')))return;const code=d.me?me:'r:'+d.pid;
       state.deliveries.push({id:d.id,placeId:d.placeId,placeName:'',user:d.nick,userId:code,playerCode:code,avatarSnapshot:{code,name:d.nick},kind:'delivery',flyers:d.flyers,posters:d.posters,stickers:d.stickers,points:0,noPointRepeat:false,at:d.at,remoteW:true})});
     state.spotted=(state.spotted||[]).filter(x=>!x.remoteW);
-    (r.sights||[]).forEach(x=>{if(haveS.has(x.id))return;const code=x.me?me:'r:'+x.pid;
+    (r.sights||[]).forEach(x=>{if(haveS.has(x.id)){   /* build 63: my own sighting, corrected on another phone or by the circus team */
+        const o=state.spotted.find(y=>!y.remoteW&&String(y.id)===String(x.id));if(o&&(+o.lat!==+x.lat||+o.lng!==+x.lng||(x.text&&o.exactAddress!==x.text))){o.lat=x.lat;o.lng=x.lng;if(x.text)o.exactAddress=x.text;o.addressParts=Object.assign({},o.addressParts,{country:x.country||(o.addressParts&&o.addressParts.country)||''})}
+        return}const code=x.me?me:'r:'+x.pid;
       state.spotted.push({id:x.id,addressParts:{country:x.country},exactAddress:x.text,lat:x.lat,lng:x.lng,photo:!!x.thumb,thumbnail:'',points:0,at:x.at,user:x.nick,playerCode:code,remoteW:true})});
     try{/* everybody's star ratings: rebuild each place's ratings from the server's totals (mine stays mine) */
       const me2=state.user.id||state.user.code,tot=r.ratings||{},mine=r.mine||{};
@@ -73,7 +75,7 @@ window.mqStickerPopup=function(x){
   const img=x.thumbnail?`<img class="sticker-thumb" data-big="${id}" src="${E(x.thumbnail)}" alt="Sticker photo" loading="lazy">`:(x.photo&&x.remoteW?`<img class="sticker-thumb" data-big="${id}" data-wid="${id}" alt="Sticker photo" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=">`:'');
   return `<div class="sticker-popup"><b>🔭 Sticker spotted</b><br>📍 ${E(addr)}${ctry&&addr.indexOf(ctry)<0?', '+E(ctry):''}`+
     `<div class="mq56-who"${lun?'':` data-wwho="${id}"`}><img class="mq56-lun" alt="" src="${lun||'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7'}"><span><b>${E(x.user||'a Lunito')}</b><small>${when}${!x.remoteW&&x.points?' · '+E(x.points)+' Mondinos':''}</small></span>`+
-    `<span class="mq57-pstar" data-wstar="${id}"></span>${mine?`<button type="button" class="mq56-del" data-sdel="${id}" aria-label="Remove my sighting" title="Remove">${window.mqTrashIcon||'🗑'}</button>`:''}</div>${img}</div>`};
+    `<span class="mq57-pstar" data-wstar="${id}"></span>${mine&&window.mqEditBtn?mqEditBtn({id:x.id,at:x.at,lat:x.lat,lng:x.lng,text:addr,country:ctry}):''}${mine?`<button type="button" class="mq56-del" data-sdel="${id}" aria-label="Remove my sighting" title="Remove">${window.mqTrashIcon||'🗑'}</button>`:''}</div>${img}</div>`};
 const thumbs={},info={};
 function winfo(id){if(!info[id])info[id]=mqPost({action:'worldThumb',id,player:{code:myCode()}}).then(r=>{if(!r||!r.ok||r.gone){delete info[id];return {thumb:'',gone:true}}return r}).catch(()=>{delete info[id];return {thumb:''}});return info[id]}  /* a sighting not on the server yet is asked again next time */
 new MutationObserver(()=>{
@@ -106,6 +108,23 @@ function forget(ids){if(!ids.length)return;const g=new Set(ids.map(String));
 document.addEventListener('click',e=>{
   const b=e.target.closest&&e.target.closest('[data-big]');if(b){e.preventDefault();bigPhoto(b.dataset.big,b.getAttribute('src'));return}
   const d=e.target.closest&&e.target.closest('[data-sdel]');if(d){e.preventDefault();removeSight(d.dataset.sdel)}});
+
+/* ---------- build 63: correct where a sticker was found (the finder, for 15 days; points do not change) ---------- */
+const EDIT_DAYS=15;
+window.mqEditIcon='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>';
+window.mqEditBtn=function(o){if(!o||!o.id)return '';const at=+o.at||0;if(at&&Date.now()-at>EDIT_DAYS*864e5)return '';
+  return `<button type="button" class="mq63-edit" data-sedit="${E(String(o.id))}" data-lat="${E(o.lat==null?'':o.lat)}" data-lng="${E(o.lng==null?'':o.lng)}" data-text="${E(o.text||'')}" data-country="${E(o.country||'')}" aria-label="Correct where it was" title="Correct the place">${window.mqEditIcon}</button>`};
+async function editSight(b){const id=b.dataset.sedit;if(!window.mqWhereEditor)return;try{leafletInstance&&leafletInstance.closePopup()}catch(e){}
+  const v=await mqWhereEditor({lat:b.dataset.lat,lng:b.dataset.lng,text:b.dataset.text,country:b.dataset.country,title:'Correct where it was',lead:'Move the pin or fix the address. Your Mondinos stay the same.'});
+  if(!v)return;
+  let r;try{r=await mqPost({action:'sightMove',id,lat:v.lat,lng:v.lng,text:v.text,country:v.country,city:v.city,player:{code:myCode(),name:state.user&&state.user.name}});if(!r||!r.ok)throw Error(r&&r.error||'Could not save it')}
+  catch(e){toast(e.message||'Could not save it. Are you online?');return}
+  const o=(state.spotted||[]).find(x=>String(x.id)===String(id));
+  if(o){o.lat=r.lat;o.lng=r.lng;o.exactAddress=r.text;o.addressParts=Object.assign({},o.addressParts,{country:r.country})}
+  sig='';try{_save()}catch(e){}try{if(typeof refreshMarkers==='function')refreshMarkers()}catch(e){}
+  try{document.dispatchEvent(new CustomEvent('mq-sight-moved',{detail:r}))}catch(e){}
+  toast('Place corrected 📍')}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-sedit]');if(b){e.preventDefault();e.stopPropagation();editSight(b)}},true);
 
 /* ---------- triggers ---------- */
 const _save=save;let t=null;

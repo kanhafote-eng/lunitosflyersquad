@@ -40,7 +40,7 @@ function where(it){return [it.text,it.country].filter(Boolean).join(', ')}
 function card(it){
   return `<article class="mq57-card" data-gid="${E(it.id)}"><button type="button" class="mq57-ph" data-gbig="${E(it.id)}" aria-label="See the photo by ${E(it.nick)} big">${it.thumb?`<img src="${E(it.thumb)}" alt="Sticker photo by ${E(it.nick)}" loading="lazy">`:''}</button>
    <div class="mq57-meta"><img class="mq57-lun" src="${E(lun(it.look))}" alt=""><span><b>${E(it.nick)}</b><small>${E(where(it)||ago(it.at))}</small></span>${starBtn(it)}</div>
-   ${it.me?`<button type="button" class="mq57-del" data-sdel="${E(it.id)}" aria-label="Remove my photo" title="Remove">${TRASH}</button>`:''}</article>`}
+   ${it.me?`<button type="button" class="mq57-del" data-sdel="${E(it.id)}" aria-label="Remove my photo" title="Remove">${TRASH}</button>`:''}${it.me&&window.mqEditBtn?mqEditBtn(it).replace('class="mq63-edit"','class="mq63-edit mq57-edit"'):''}</article>`}
 function paint(){
   if(currentView!=='gallery')return;
   const tabs=[['top','Top '+STAR],['new','New'],['mine','Mine']];
@@ -59,6 +59,7 @@ function paint(){
   const t=root.querySelector('[data-gretry]');if(t)t.onclick=()=>load()}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-gbig]');if(!b)return;e.preventDefault();
   const it=G.byId[b.dataset.gbig];if(it&&window.mqBigPhoto)mqBigPhoto(it.id,it.thumb,it)});
+document.addEventListener('mq-sight-moved',e=>{const r=e.detail||{};[...G.items,...G.picks,G.week].forEach(x=>{if(x&&x.id===r.id){x.text=r.text;x.country=r.country;x.lat=r.lat;x.lng=r.lng}});if(currentView==='gallery')paint()});
 document.addEventListener('mq-sight-removed',e=>{const id=String(e.detail||'');G.items=G.items.filter(x=>x.id!==id);G.picks=G.picks.filter(x=>x.id!==id);if(G.week&&G.week.id===id)G.week=null;delete G.byId[id];if(currentView==='gallery')paint()});
 window.galleryScreen=function(){const again=currentView==='gallery'&&G.items.length;currentView='gallery';paint();if(!again)load()};
 const _g=go;go=function(v){if(v==='gallery'){try{window.mqHistPush&&mqHistPush(v)}catch(e){}G.items=[];G.next=null;return galleryScreen()}return _g.apply(this,arguments)};
