@@ -13,8 +13,9 @@ function fromNomi(r){const a=r.address||{},line=a.road?a.road+(a.house_number?' 
   return{lat:+r.lat,lng:+r.lon,venue,line,city:a.city||a.town||a.village||a.suburb||a.municipality||'',country:a.country||'',postcode:a.postcode||''}}
 const label=a=>[a.venue,a.line,a.city,a.country].filter((x,i,arr)=>x&&arr.indexOf(x)===i).join(', ');
 async function jget(u,sig){const r=await fetch(u,{signal:sig,headers:{'Accept':'application/json'}});if(!r.ok)throw Error('lookup '+r.status);return r.json()}
-async function search(q,sig){
-  const c=center();
+async function search(q,sig,near){
+  /* build 63: look near the player (or the spot on the screen's map), not near Berlin */
+  const c=near&&isFinite(near.lat)&&isFinite(near.lng)?near:center();
   try{const j=await jget(`${PHOTON}/api/?q=${encodeURIComponent(q)}&limit=6&lang=en&lat=${c.lat}&lon=${c.lng}`,sig);const out=(j.features||[]).map(fromPhoton).filter(a=>isFinite(a.lat)&&isFinite(a.lng));if(out.length)return out}catch(e){if(e.name==='AbortError')throw e}
   const j=await jget(`${NOMI}/search?q=${encodeURIComponent(q)}&format=jsonv2&addressdetails=1&limit=6&accept-language=en`,sig);return j.map(fromNomi)}
 async function reverse(lat,lng){
@@ -76,5 +77,11 @@ function mount(f){
   f.addEventListener('input',e=>{if(e.target&&e.target.dataset&&!e.target.classList.contains('mq-addr-q'))e.target.dataset.mqAuto='0'},true)}
 const _sp=spottedScreen;spottedScreen=function(){const r=_sp.apply(this,arguments);try{mount(document.getElementById('spotted-form'))}catch(e){}return r};
 const _pf=renderPlaceForm;renderPlaceForm=function(){const r=_pf.apply(this,arguments);try{const f=document.getElementById('place-form');if(f&&!f.dataset.edit)mount(f)}catch(e){}return r};
-window.mqAddr={search,reverse,mount};
+/* build 63: addresses around a spot, for suggestions before typing anything */
+async function nearby(lat,lng,sig){const seen=new Set(),out=[];
+  const add=a=>{const k=label(a).toLowerCase();if(!k||seen.has(k))return;seen.add(k);out.push(a)};
+  try{const j=await jget(`${PHOTON}/reverse?lat=${lat}&lon=${lng}&limit=10&radius=0.3&lang=en`,sig);(j.features||[]).map(fromPhoton).filter(a=>isFinite(a.lat)&&isFinite(a.lng)&&(a.line||a.venue)).forEach(add)}catch(e){if(e&&e.name==='AbortError')throw e}
+  if(!out.length){try{const a=await reverse(lat,lng);if(a&&(a.line||a.venue||a.city))add(a)}catch(e){}}
+  return out.slice(0,6)}
+window.mqAddr={search,reverse,mount,nearby,label};
 })();

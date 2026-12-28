@@ -221,6 +221,8 @@ function kick(map){if(!map||map._mqNeon)return;
     map._mqKick=setTimeout(()=>{map._mqKick=0;try{if(map===leafletInstance&&document.body.contains(map.getContainer())&&!map._mqNeon&&!map.getContainer().classList.contains('mq-neon'))kick(map)}catch(e){}},wait)}}
 initLeaflet=function(){const r=_il.apply(this,arguments);try{window.__mqMap=leafletInstance;kick(leafletInstance)}catch(e){}return r};
 window.mqNeonStyle=build;window.mqNeonPalette=P;
+/* build 63: the small maps (Stickers, editing a sticker) get the neon look too */
+window.mqNeonUpgrade=m=>{try{if(m&&window.mqNeonWanted())upgrade(m)}catch(e){}};
 try{if(typeof leafletInstance!=='undefined'&&leafletInstance){window.__mqMap=leafletInstance;upgrade(leafletInstance)}}catch(e){}
 
 /* ---------- Lunito markers ---------- */
