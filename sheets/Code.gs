@@ -95,7 +95,7 @@ var ACTION_ROLE = { sync:'player', pull:'player',
   presenceSync:'player', placeEdit:'player', playerRestore:'player', staffPickups:'staff', staffPickupHandle:'staff', adminImportPlaces:'admin',
   photoUpload:'player', staffSetAge:'staff', adminPhotos:'admin', adminPhotoPick:'admin',
   adminBanner:'admin', adminBannerStop:'admin', adminBanners:'admin',
-  chatSync:'player', flagPlace:'player', act:'player', ranking:'player', adminFlags:'admin', adminFlagResolve:'admin', worldPost:'player', worldGet:'player', worldThumb:'player', worldPhoto:'player', sightDelete:'player', sightMove:'player', adminSightMove:'admin', galleryGet:'player', photoStar:'player', recoverPlayer:'player', adminChat:'admin', adminEvents:'admin', adminPickupPoints:'admin', adminChatSetting:'admin', adminChatHide:'admin', adminSetAccess:'admin' };
+  chatSync:'player', flagPlace:'player', act:'player', ranking:'player', adminFlags:'admin', adminFlagResolve:'admin', worldPost:'player', worldGet:'player', worldThumb:'player', worldPhoto:'player', sightDelete:'player', sightMove:'player', nearestSight:'player', adminSightMove:'admin', galleryGet:'player', photoStar:'player', recoverPlayer:'player', adminChat:'admin', adminEvents:'admin', adminPickupPoints:'admin', adminChatSetting:'admin', adminChatHide:'admin', adminSetAccess:'admin' };
 
 function auth_(req, a){
   var need = ACTION_ROLE[a]; if(!need) throw new Error('unknown action');
@@ -1545,6 +1545,22 @@ HANDLERS.sightDelete = function(req){
   var id = clean_(req.id,40), w = findRow_('World','Id',id); if(!w || w.Kind!=='sight') return {ok:true, gone:true};
   if(w.PlayerCode!==p.code) throw new Error('Only who found it can remove it.');
   sightRemove_(id); return {ok:true};
+};
+// build 65: the nearest sticker on the map to a point, out of ALL reported stickers (worldGet only sends the newest 300).
+HANDLERS.nearestSight = function(req){
+  var p = req.player||{}; if(!validCode_(p.code)) throw new Error('bad player code');
+  var lat = Number(req.lat), lng = Number(req.lng);
+  if(!isFinite(lat) || !isFinite(lng) || Math.abs(lat)>90 || Math.abs(lng)>180) throw new Error('Invalid location.');
+  var R = Math.PI/180, best = null, bd = Infinity;
+  table_('World').rows.forEach(function(r){
+    if(r.Kind!=='sight' || bool_(r.Hidden)) return;
+    var la = Number(r.Lat), lo = Number(r.Lng); if(!isFinite(la) || !isFinite(lo) || (la===0 && lo===0)) return;
+    var dLa = (la-lat)*R, dLo = (lo-lng)*R, h = Math.sin(dLa/2)*Math.sin(dLa/2)+Math.cos(lat*R)*Math.cos(la*R)*Math.sin(dLo/2)*Math.sin(dLo/2);
+    var d = 12742*Math.asin(Math.min(1,Math.sqrt(h)));
+    if(d<bd){ bd = d; best = r; }
+  });
+  if(!best) return {ok:true, s:null};
+  return {ok:true, km:bd, s:{id:String(best.Id), lat:Number(best.Lat), lng:Number(best.Lng), text:String(best.Text||''), country:String(best.Country||''), nick:String(best.Nick||''), me:best.PlayerCode===p.code, at:ms_(best.At)}};
 };
 // build 63: correct where a sticker was found. The finder can do it for 15 days, the admin always.
 // The Mondinos it earned do not change.
