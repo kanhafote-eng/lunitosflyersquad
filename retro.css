@@ -948,3 +948,4 @@ body.mq33-open #app{visibility:hidden}
 .mq64-near .mq64-ic i{display:block;font-style:normal;font-weight:900;line-height:1}
 .mq64-near small{display:block;font-size:11px;opacity:.85;line-height:1.1}
 .mq64-near b{display:block;font:800 17px/1.1 "Baloo 2","Trebuchet MS",system-ui,sans-serif;color:#FF6B8B}
+.mq64-near em{display:block;max-width:170px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-style:normal;font-size:11px;opacity:.85;line-height:1.2}

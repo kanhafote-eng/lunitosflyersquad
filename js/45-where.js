@@ -9,7 +9,7 @@
 const E=s=>esc(String(s==null?'':s));
 const LP='mq-lastpos',W={me:null,flown:false,panel:false};
 function lastPos(maxAge){try{const p=JSON.parse(localStorage.getItem(LP)||'null');if(p&&isFinite(p.lat)&&isFinite(p.lng)&&(!maxAge||Date.now()-p.at<maxAge))return p}catch(e){}return null}
-function savePos(lat,lng,acc){W.me={lat:+lat,lng:+lng,acc:+acc||0,at:Date.now()};try{localStorage.setItem(LP,JSON.stringify(W.me))}catch(e){}}
+function savePos(lat,lng,acc){W.me={lat:+lat,lng:+lng,acc:+acc||0,at:Date.now()};W.live=true;try{localStorage.setItem(LP,JSON.stringify(W.me))}catch(e){}}
 window.mqLastPos=lastPos;
 /* where the player is now: a position from this visit, or one from the last half hour */
 window.mqMePos=()=>W.me||lastPos(30*60000);
@@ -88,20 +88,40 @@ const rad=x=>x*Math.PI/180;
 function km(a,b){const dLa=rad(b.lat-a.lat),dLo=rad(b.lng-a.lng),h=Math.sin(dLa/2)**2+Math.cos(rad(a.lat))*Math.cos(rad(b.lat))*Math.sin(dLo/2)**2;return 12742*Math.asin(Math.min(1,Math.sqrt(h)))}
 function bearing(a,b){const y=Math.sin(rad(b.lng-a.lng))*Math.cos(rad(b.lat)),x=Math.cos(rad(a.lat))*Math.sin(rad(b.lat))-Math.sin(rad(a.lat))*Math.cos(rad(b.lat))*Math.cos(rad(b.lng-a.lng));return (Math.atan2(y,x)*180/Math.PI+360)%360}
 function dist(k){if(k<1){const m=Math.max(10,Math.round(k*100)*10);return m+' m'}if(k<10)return (Math.round(k*10)/10).toLocaleString('en')+' km';return Math.round(k).toLocaleString('en')+' km'}
-function nearestSticker(me){let best=null,bd=Infinity;const my=String(state.user&&state.user.code||'');
-  (state.spotted||[]).forEach(s=>{if(!s||s.hidden||!isFinite(+s.lat)||!isFinite(+s.lng))return;if(!s.remoteW||String(s.playerCode||'')===my)return;   // other players' stickers
-    const d=km(me,{lat:+s.lat,lng:+s.lng});if(d<bd){bd=d;best=s}});return best?{s:best,km:bd}:null}
+/* build 65: every reported sticker counts, mine too (they are on the map like the others) */
+function nearestSticker(me){let best=null,bd=Infinity;
+  (state.spotted||[]).forEach(s=>{if(!s||s.hidden||!isFinite(+s.lat)||!isFinite(+s.lng)||(+s.lat===0&&+s.lng===0))return;
+    const d=km(me,{lat:+s.lat,lng:+s.lng});if(d<bd){bd=d;best=s}});
+  /* the phone only has the newest 300 stickers: the server looks through all of them */
+  const v=W.srv&&W.srv.s;if(v){const d=km(me,v);if(d<bd-0.005){bd=d;best=v}}
+  return best?{s:best,km:bd}:null}
+const isMine=s=>!!s&&(s.mine||!s.remoteW||String(s.playerCode||'')===String(state.user&&state.user.code||''));
+/* ask the server when I have moved 150 m, every 3 minutes, or when new stickers arrived */
+function askServer(me){if(!me||!window.mqPost||!state.user)return;const n=(state.spotted||[]).length,q=W.srvQ;
+  if(q&&(km(q.from,me)<0.15&&Date.now()-q.at<180000&&q.n===n))return;
+  W.srvQ={from:{lat:me.lat,lng:me.lng},at:Date.now(),n};
+  mqPost({action:'nearestSight',lat:+me.lat.toFixed(5),lng:+me.lng.toFixed(5),player:{code:state.user.code,name:state.user.name}}).then(r=>{
+    if(!r||!r.ok)return;const x=r.s;
+    W.srv={s:x?{id:x.id,lat:+x.lat,lng:+x.lng,exactAddress:x.text,addressParts:{country:x.country},user:x.nick,at:x.at,mine:!!x.me,remoteW:!x.me,playerCode:x.me?state.user.code:'r:'}:null};paintNear(true)}).catch(()=>{W.srvQ=null})}
+window.mqNearRefresh=()=>{W.srvQ=null;paintNear()};
 window.mqNearestSticker=()=>{const me=window.mqMePos();return me?nearestSticker(me):null};
-function paintNear(){const host=document.querySelector('.map-world');if(!host||!mainMap())return;let b=host.querySelector('.mq64-near');
+function paintNear(fromServer){const host=document.querySelector('.map-world');if(!host||!mainMap())return;let b=host.querySelector('.mq64-near');
   let off=false;try{off=showSpottedMarkers===false}catch(e){}
   const me=window.mqMePos(),n=me&&nearestSticker(me);
+  if(me&&fromServer!==true)askServer(me);
   if(off||(me&&!n)){if(b)b.remove();return}
   if(!b){b=document.createElement('button');b.type='button';b.className='mq64-near';host.appendChild(b);b.onclick=()=>goNear()}
   if(!n){b.dataset.k='ask';b.innerHTML='<span class="mq64-ic" aria-hidden="true">🔎</span><span><small>Nearest sticker</small><b>Find it</b></span>';b.setAttribute('aria-label','Find the nearest sticker: uses your location');return}
-  const deg=Math.round(bearing(me,{lat:+n.s.lat,lng:+n.s.lng})),d=dist(n.km);
+  const deg=Math.round(bearing(me,{lat:+n.s.lat,lng:+n.s.lng})),d=dist(n.km),mine=isMine(n.s);
+  const where=[String(n.s.exactAddress||'').split(',')[0],n.s.addressParts&&n.s.addressParts.country].filter(Boolean).join(' · ');
   b.dataset.k='go';b.dataset.id=String(n.s.id);
-  b.innerHTML=`<span class="mq64-ic" aria-hidden="true"><i style="transform:rotate(${deg}deg)">↑</i></span><span><small>Nearest sticker</small><b>${E(d)}</b></span>`;
-  b.setAttribute('aria-label',`The nearest sticker is ${d} away. Tap to see it on the map`)}
+  b.innerHTML=`<span class="mq64-ic" aria-hidden="true"><i style="transform:rotate(${deg}deg)">↑</i></span><span><small>Nearest sticker${mine?' · yours':''}</small><b>${E(d)}</b>${where?`<em>${E(where)}</em>`:''}</span>`;
+  b.setAttribute('aria-label',`The nearest sticker is ${d} away${where?', '+where:''}${mine?', one of yours':''}. Tap to see it on the map`)}
+/* while the main map is on screen, follow the phone's position (only once location was given in this visit) */
+function follow(){const G=navigator.geolocation,want=!!mainMap()&&W.live&&document.visibilityState==='visible';
+  if(want&&W.watch==null&&G&&G.watchPosition){try{W.watch=G.watchPosition(()=>{},()=>{},{enableHighAccuracy:false,maximumAge:20000,timeout:30000})}catch(e){}}
+  else if(!want&&W.watch!=null){try{G.clearWatch(W.watch)}catch(e){}W.watch=null}}
+document.addEventListener('visibilitychange',()=>{try{follow()}catch(e){}});
 function goNear(){const m=mainMap();if(!m)return;const me=window.mqMePos();
   if(!me){const G=navigator.geolocation;if(!G)return;const b=document.querySelector('.mq64-near b');if(b)b.textContent='Finding you…';
     G.getCurrentPosition(()=>{paintNear();goNear()},e=>{paintNear();if(window.mqLocateHelp)try{mqLocateHelp(e)}catch(x){}},{enableHighAccuracy:false,timeout:12000,maximumAge:600000});return}
@@ -109,7 +129,7 @@ function goNear(){const m=mainMap();if(!m)return;const me=window.mqMePos();
   try{m.flyTo([+s.lat,+s.lng],Math.max(16,Math.min(m.getZoom(),17)),{duration:n.km>500?2:1.2});
     m.once('moveend',()=>{try{if(window.mqStickerPopup)L.popup({maxWidth:260}).setLatLng([+s.lat,+s.lng]).setContent(mqStickerPopup(s)).openOn(m)}catch(e){}})}catch(e){}
   try{window.mqDiag&&mqDiag('tap','nearest','map')}catch(e){}}
-setInterval(()=>{try{if(mainMap())paintNear()}catch(e){}},5000);
+setInterval(()=>{try{follow();if(mainMap())paintNear()}catch(e){}},5000);
 const _rm=refreshMarkers;refreshMarkers=function(){const r=_rm.apply(this,arguments);try{paintNear()}catch(e){}return r};
 
 /* ---------- the location editor (big neon map, my location, address with suggestions) ---------- */
