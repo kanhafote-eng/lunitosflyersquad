@@ -15,7 +15,7 @@ window.mqLastPos=lastPos;
 window.mqMePos=()=>W.me||lastPos(30*60000);
 /* remember every position the phone gives the game */
 try{const G=navigator.geolocation;if(G)['getCurrentPosition','watchPosition'].forEach(fn=>{const o=G[fn]&&G[fn].bind(G);if(!o)return;
-  G[fn]=function(ok,no,opt){return o(p=>{try{savePos(p.coords.latitude,p.coords.longitude,p.coords.accuracy);drawMe()}catch(e){}if(ok)ok(p)},no,opt)}})}catch(e){}
+  G[fn]=function(ok,no,opt){return o(p=>{try{savePos(p.coords.latitude,p.coords.longitude,p.coords.accuracy);drawMe();paintNear()}catch(e){}if(ok)ok(p)},no,opt)}})}catch(e){}
 
 const isMain=()=>currentView==='map'||currentView==='menu';
 const mainMap=()=>{try{return isMain()&&leafletInstance&&document.body.contains(leafletInstance.getContainer())?leafletInstance:null}catch(e){return null}};
@@ -26,12 +26,22 @@ function drawMe(){const m=mainMap(),me=W.me;if(!m||!me||!window.L)return;
 function flyMe(z){const m=mainMap(),me=W.me;if(!m||!me)return;drawMe();try{m.flyTo([me.lat,me.lng],Math.max(z||15,Math.min(m.getZoom(),17)),{duration:1.1})}catch(e){try{m.setView([me.lat,me.lng],z||15)}catch(x){}}}
 /* the Location button (share my location): when the position arrives, the map goes there */
 if(window.mqLocate){const _ml=window.mqLocate;window.mqLocate=function(){return _ml.apply(this,arguments).then(p=>{try{savePos(p.coords.latitude,p.coords.longitude,p.coords.accuracy);if(isMain())flyMe(15)}catch(e){}return p})}}
-/* when the game opens and location is already allowed: go to the player, once per visit */
-function firstFly(){if(W.flown||!mainMap())return;W.flown=true;
+/* build 64: when the game opens, the map goes to where the player is, in Berlin or anywhere else.
+   The phone asks once (iPhone almost never says "already allowed", so asking only then left everybody in Berlin).
+   The position stays on this phone: it only moves the map. If the player says no, we do not ask again for a week. */
+const NOASK='mq-geo-no',WEEK=7*864e5;
+function firstFly(){if(W.flown||!mainMap())return;
+  try{if(!state.user||!state.guideDone)return}catch(e){return}   // after the welcome guide, never on top of it
+  W.flown=true;
   try{if(typeof activePlaceId!=='undefined'&&activePlaceId)return}catch(e){}
-  const P=navigator.permissions,G=navigator.geolocation;if(!P||!P.query||!G)return;
-  P.query({name:'geolocation'}).then(st=>{if(st.state!=='granted')return;
-    G.getCurrentPosition(p=>{const m=mainMap();if(!m)return;const c=m.getCenter(),far=Math.abs(c.lat-p.coords.latitude)+Math.abs(c.lng-p.coords.longitude)>.01;if(far)flyMe(14);else drawMe()},()=>{},{enableHighAccuracy:false,timeout:12000,maximumAge:600000})}).catch(()=>{})}
+  const P=navigator.permissions,G=navigator.geolocation;if(!G)return;
+  let no=0;try{no=+localStorage.getItem(NOASK)||0}catch(e){}
+  const ask=()=>G.getCurrentPosition(p=>{const m=mainMap();if(!m)return;if(W.dragged){drawMe();paintNear();return}
+      const c=m.getCenter(),far=Math.abs(c.lat-p.coords.latitude)+Math.abs(c.lng-p.coords.longitude)>.01;if(far)flyMe(14);else drawMe();paintNear()},
+    e=>{if(e&&e.code===1)try{localStorage.setItem(NOASK,String(Date.now()))}catch(x){}},{enableHighAccuracy:false,timeout:12000,maximumAge:600000});
+  const may=st=>st==='granted'||(st!=='denied'&&Date.now()-no>WEEK);
+  if(P&&P.query)P.query({name:'geolocation'}).then(st=>{if(may(st.state))ask()}).catch(()=>{if(may('prompt'))ask()});
+  else if(may('prompt'))ask()}
 
 /* ---------- world view: switches for what the map shows ---------- */
 function setLayer(k,on){const S=window.mqSettings&&mqSettings();if(S){S[k]=on;try{localStorage.setItem('mq-settings',JSON.stringify(S))}catch(e){}}
@@ -58,13 +68,49 @@ const _ha=handleAction;handleAction=function(a,b){
     else{W.panel=false;W.byGlobe=false;paintPanel();const me=window.mqMePos();if(me){W.me=W.me||me;flyMe(14)}else m.flyTo([52.5030,13.4557],11)}
     try{window.mqDiag&&mqDiag('tap','world','map')}catch(e){}return}
   return _ha.apply(this,arguments)};
-/* after every main map is made */
-const _il=initLeaflet;initLeaflet=function(){const r=_il.apply(this,arguments);
-  try{const m=mainMap();if(m){if(!W.me){const lp=lastPos(30*60000);if(lp)W.me=lp}drawMe();m.on('zoomend',()=>{W.byGlobe=W.byGlobe&&m.getZoom()<=4;onZoom()});
-    W.panel=m.getZoom()<=5&&!W.closed;paintPanel();firstFly();
+/* after every main map is made.
+   build 64: the game redraws the main screen when new data arrives; the map used to be made again from scratch,
+   back in Berlin, while the player was zooming or panning. Now it keeps where the player left it. */
+const _il=initLeaflet;initLeaflet=function(){let place='';try{place=typeof activePlaceId!=='undefined'&&activePlaceId||''}catch(e){}
+  const r=_il.apply(this,arguments);
+  try{const m=mainMap();if(m){const v=W.view,newPlace=place&&place!==W.place;W.place=place;
+    if(v&&!newPlace&&Date.now()-v.at<6*3600e3)try{m.setView([v.lat,v.lng],v.z,{animate:false})}catch(e){}
+    m.on('moveend',()=>{try{const c=m.getCenter();W.view={lat:c.lat,lng:c.lng,z:m.getZoom(),at:Date.now()};paintNear()}catch(e){}});
+    m.on('dragstart',()=>{W.dragged=true});
+    if(!W.me){const lp=lastPos(30*60000);if(lp)W.me=lp}drawMe();m.on('zoomend',()=>{W.byGlobe=W.byGlobe&&m.getZoom()<=4;onZoom()});
+    W.panel=m.getZoom()<=5&&!W.closed;paintPanel();firstFly();paintNear();
     const c=document.querySelector('.center-tool');if(c){c.setAttribute('aria-label','Center the map on you');const sm=c.querySelector('small');if(sm)sm.textContent='Me'}
     const gb=document.querySelector('[data-action="world-atlas"]');if(gb){gb.setAttribute('aria-label','World map');gb.title='World map'}}}catch(e){}
   return r};
+
+/* ---------- build 64: how far is the nearest sticker someone reported? ---------- */
+const rad=x=>x*Math.PI/180;
+function km(a,b){const dLa=rad(b.lat-a.lat),dLo=rad(b.lng-a.lng),h=Math.sin(dLa/2)**2+Math.cos(rad(a.lat))*Math.cos(rad(b.lat))*Math.sin(dLo/2)**2;return 12742*Math.asin(Math.min(1,Math.sqrt(h)))}
+function bearing(a,b){const y=Math.sin(rad(b.lng-a.lng))*Math.cos(rad(b.lat)),x=Math.cos(rad(a.lat))*Math.sin(rad(b.lat))-Math.sin(rad(a.lat))*Math.cos(rad(b.lat))*Math.cos(rad(b.lng-a.lng));return (Math.atan2(y,x)*180/Math.PI+360)%360}
+function dist(k){if(k<1){const m=Math.max(10,Math.round(k*100)*10);return m+' m'}if(k<10)return (Math.round(k*10)/10).toLocaleString('en')+' km';return Math.round(k).toLocaleString('en')+' km'}
+function nearestSticker(me){let best=null,bd=Infinity;const my=String(state.user&&state.user.code||'');
+  (state.spotted||[]).forEach(s=>{if(!s||s.hidden||!isFinite(+s.lat)||!isFinite(+s.lng))return;if(!s.remoteW||String(s.playerCode||'')===my)return;   // other players' stickers
+    const d=km(me,{lat:+s.lat,lng:+s.lng});if(d<bd){bd=d;best=s}});return best?{s:best,km:bd}:null}
+window.mqNearestSticker=()=>{const me=window.mqMePos();return me?nearestSticker(me):null};
+function paintNear(){const host=document.querySelector('.map-world');if(!host||!mainMap())return;let b=host.querySelector('.mq64-near');
+  let off=false;try{off=showSpottedMarkers===false}catch(e){}
+  const me=window.mqMePos(),n=me&&nearestSticker(me);
+  if(off||(me&&!n)){if(b)b.remove();return}
+  if(!b){b=document.createElement('button');b.type='button';b.className='mq64-near';host.appendChild(b);b.onclick=()=>goNear()}
+  if(!n){b.dataset.k='ask';b.innerHTML='<span class="mq64-ic" aria-hidden="true">🔎</span><span><small>Nearest sticker</small><b>Find it</b></span>';b.setAttribute('aria-label','Find the nearest sticker: uses your location');return}
+  const deg=Math.round(bearing(me,{lat:+n.s.lat,lng:+n.s.lng})),d=dist(n.km);
+  b.dataset.k='go';b.dataset.id=String(n.s.id);
+  b.innerHTML=`<span class="mq64-ic" aria-hidden="true"><i style="transform:rotate(${deg}deg)">↑</i></span><span><small>Nearest sticker</small><b>${E(d)}</b></span>`;
+  b.setAttribute('aria-label',`The nearest sticker is ${d} away. Tap to see it on the map`)}
+function goNear(){const m=mainMap();if(!m)return;const me=window.mqMePos();
+  if(!me){const G=navigator.geolocation;if(!G)return;const b=document.querySelector('.mq64-near b');if(b)b.textContent='Finding you…';
+    G.getCurrentPosition(()=>{paintNear();goNear()},e=>{paintNear();if(window.mqLocateHelp)try{mqLocateHelp(e)}catch(x){}},{enableHighAccuracy:false,timeout:12000,maximumAge:600000});return}
+  const n=nearestSticker(me);if(!n)return;const s=n.s;
+  try{m.flyTo([+s.lat,+s.lng],Math.max(16,Math.min(m.getZoom(),17)),{duration:n.km>500?2:1.2});
+    m.once('moveend',()=>{try{if(window.mqStickerPopup)L.popup({maxWidth:260}).setLatLng([+s.lat,+s.lng]).setContent(mqStickerPopup(s)).openOn(m)}catch(e){}})}catch(e){}
+  try{window.mqDiag&&mqDiag('tap','nearest','map')}catch(e){}}
+setInterval(()=>{try{if(mainMap())paintNear()}catch(e){}},5000);
+const _rm=refreshMarkers;refreshMarkers=function(){const r=_rm.apply(this,arguments);try{paintNear()}catch(e){}return r};
 
 /* ---------- the location editor (big neon map, my location, address with suggestions) ---------- */
 function tiles(m){const t=(window.mqTileChain?mqTileChain():[{url:'https://tile.openstreetmap.org/{z}/{x}/{y}.png',attribution:'© OpenStreetMap'}])[0];

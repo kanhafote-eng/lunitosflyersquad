@@ -942,3 +942,9 @@ body.mq33-open #app{visibility:hidden}
 .mq63-row{display:flex;gap:10px;justify-content:flex-end;margin-top:8px}
 @media(prefers-reduced-motion:reduce){.mq63-me i{animation:none}}
 .q-sugg[hidden],.mq63-sg[hidden]{display:none!important}
+/* build 64: nearest sticker */
+.mq64-near{position:absolute;z-index:640;left:12px;bottom:calc(max(12px,env(safe-area-inset-bottom)) + 168px);display:flex;align-items:center;gap:8px;min-height:48px;padding:6px 14px 6px 6px;border-radius:999px;border:1.5px solid #FF6B8B;background:rgba(10,20,60,.92);color:#fff;box-shadow:0 0 14px rgba(255,107,139,.45);text-align:left;cursor:pointer}
+.mq64-near .mq64-ic{display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:rgba(255,107,139,.18);border:1.5px solid #FF6B8B;color:#FF6B8B;font-size:18px}
+.mq64-near .mq64-ic i{display:block;font-style:normal;font-weight:900;line-height:1}
+.mq64-near small{display:block;font-size:11px;opacity:.85;line-height:1.1}
+.mq64-near b{display:block;font:800 17px/1.1 "Baloo 2","Trebuchet MS",system-ui,sans-serif;color:#FF6B8B}
