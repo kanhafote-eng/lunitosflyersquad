@@ -111,7 +111,7 @@ function paintNear(fromServer){const host=document.querySelector('.map-world');i
   if(me&&fromServer!==true)askServer(me);
   if(off||(me&&!n)){if(b)b.remove();return}
   if(!b){b=document.createElement('button');b.type='button';b.className='mq64-near';host.appendChild(b);b.onclick=()=>goNear()}
-  if(!n){b.dataset.k='ask';b.innerHTML='<span class="mq64-ic" aria-hidden="true">🔎</span><span><small>Nearest sticker</small><b>Find it</b></span>';b.setAttribute('aria-label','Find the nearest sticker: uses your location');return}
+  if(!n){b.dataset.k='ask';b.innerHTML='<span class="mq64-ic" aria-hidden="true">🔎</span><span><small>Nearest sticker</small><b>Find it</b></span>';b.setAttribute('aria-label','Find the nearest sticker');return}
   const deg=Math.round(bearing(me,{lat:+n.s.lat,lng:+n.s.lng})),d=dist(n.km),mine=isMine(n.s);
   const where=[String(n.s.exactAddress||'').split(',')[0],n.s.addressParts&&n.s.addressParts.country].filter(Boolean).join(' · ');
   b.dataset.k='go';b.dataset.id=String(n.s.id);

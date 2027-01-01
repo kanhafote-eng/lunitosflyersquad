@@ -14,7 +14,7 @@ function closeModal(){const o=document.getElementById('mq9-modal');if(o)o.remove
 const _share=shareLocation;
 shareLocation=function(){
   if(state.user&&state.user.glowSeen)return _share.apply(this,arguments);
-  modal(`<div class="mq9-emoji" aria-hidden="true">✨</div><h2>Want to glow on the map?</h2><p>Other Lunitos will see your Lunito roughly where you are (within a couple of hundred metres) for 30 minutes. You can switch it off anytime by tapping the glowing Location button.</p><div class="mq9-row"><button type="button" class="button primary" data-mq9="glow-yes">Let's glow</button><button type="button" class="button quiet" data-mq9="glow-no">Not now</button></div>`)};
+  modal(`<div class="mq9-emoji" aria-hidden="true">✨</div><h2>Want to glow on the map?</h2><p>Other Lunitos will see your Lunito where you are for 30 minutes. You can switch it off anytime by tapping the Location button.</p><div class="mq9-row"><button type="button" class="button primary" data-mq9="glow-yes">Let's glow</button><button type="button" class="button quiet" data-mq9="glow-no">Not now</button></div>`)};
 const _stop=stopLocationShare;
 stopLocationShare=function(){const r=_stop.apply(this,arguments);paintGlow();return r};
 function glowing(){
@@ -28,7 +28,7 @@ setInterval(paintGlow,1500);
 
 /* ---------- sticker photo notice ---------- */
 window.mqPhotoConsentBox=function(){
-  return `<div class="mq9-consent"><p>Nice find! 📸 We might share your photo on our social media — so keep faces out of the shot, just the sticker please! 🙂</p><label class="mq9-check"><input type="checkbox" name="photoOk"> <span>Sounds good!</span></label></div>`};
+  return `<div class="mq9-consent"><p>Yeah, thanks for contributing! 📸 We might use this photo on our social media</p><label class="mq9-check"><input type="checkbox" name="photoOk"> <span>Sounds good!</span></label></div>`};
 window.mqPhotoConsentOk=function(f){return !!(f&&f.elements&&f.elements.photoOk&&f.elements.photoOk.checked)};
 
 /* ---------- announcements banner on the main screen ---------- */
@@ -43,7 +43,7 @@ function drawBanner(){
   if(el&&el.dataset.id===b.id)return;
   if(el)el.remove();
   el=document.createElement('div');el.id='mq-banner';el.className='mq-banner';el.dataset.id=b.id;el.setAttribute('role','status');
-  el.innerHTML=`<span class="mq-banner-e" aria-hidden="true">${E(b.emoji)}</span><p>${E(b.text)}</p><button type="button" data-mq9="banner-x" aria-label="Close announcement">×</button>`;
+  el.innerHTML=`<span class="mq-banner-e" aria-hidden="true">${E(b.emoji)}</span><p>${E(b.text)}</p><button type="button" data-mq9="banner-x" aria-label="Close">×</button>`;
   w.appendChild(el)}
 function badge(){try{const el=document.querySelector('[data-unread-count]');if(!el)return;const n=unreadNews();el.textContent=n||'';el.hidden=!n}catch(e){}}
 window.mqDrawBanner=function(){badge();drawBanner()};
@@ -60,7 +60,7 @@ setInterval(drawBanner,15000);setTimeout(drawBanner,2500);
 
 document.addEventListener('click',e=>{
   const t=e.target.closest('.location-tool');
-  if(t&&glowing()){e.stopPropagation();e.preventDefault();stopLocationShare();toast("You're off the map. See you in the dark! 🌙");return}
+  if(t&&glowing()){e.stopPropagation();e.preventDefault();stopLocationShare();toast("You're off the map.");return}
   const b=e.target.closest('[data-mq9]');if(!b)return;
   const a=b.dataset.mq9;
   if(a==='close'){closeModal();return}
@@ -107,7 +107,7 @@ window.wardrobeScreen=function(){
   const cos=ownedCos(),gads=(typeof mqGadgets==='function'?mqGadgets():[]).filter(g=>state.gadgets.owned.includes(g.id));
   const card=(kind,id,icon,name,on)=>`<button type="button" class="mq9-item ${on?'on':''}" data-mq9="wear" data-kind="${kind}" data-id="${E(id)}" aria-pressed="${on?'true':'false'}"><span class="mq9-ico" aria-hidden="true">${icon}</span><b>${E(name)}</b><small>${on?'Wearing · tap to take off':'In your bag · tap to wear'}</small></button>`;
   const items=cos.map(c=>card('c',c.id,c.emoji,c.name,worn(c))).concat(gads.map(g=>card('g',g.id,gadgetSvg(g),g.name,state.gadgets.equipped.includes(g.id))));
-  shell(`<section class="card mq9-wardrobe"><button class="button quiet small" data-view="courier">← Profile</button><div class="eyebrow">YOUR WARDROBE</div><h1>Wardrobe</h1><div class="mq9-preview">${courierSvg(state.user)}</div><p class="small">Tap anything to put it on or take it off. Nothing is ever lost — it all stays yours.</p><div class="mq9-items">${items.length?items.join(''):'<p class="small">Your bag is empty for now. Spend a few Mondinos in the shop or craft a gadget in Cargo and it will show up here!</p>'}</div><div class="actions"><button type="button" class="button quiet" data-mq9="reset-look">Reset look</button></div></section>`)};
+  shell(`<section class="card mq9-wardrobe"><button class="button quiet small" data-view="courier">← Profile</button><div class="eyebrow">YOUR WARDROBE</div><h1>Wardrobe</h1><div class="mq9-preview">${courierSvg(state.user)}</div><p class="small">Tap anything to put it on or take it off.</p><div class="mq9-items">${items.length?items.join(''):'<p class="small">Your bag is empty for now. Spend a few Mondinos and pimp your Lunito. Blingi Blingi👑🕶️💎</p>'}</div><div class="actions"><button type="button" class="button quiet" data-mq9="reset-look">Reset look</button></div></section>`)};
 function wearToggle(kind,id){
   ensure();
   if(kind==='c'){const c=CONFIG.cosmetics.find(x=>x.id===id);if(!c)return;
@@ -131,7 +131,7 @@ const saveMuted=()=>{try{localStorage.setItem('mq-chat-muted',JSON.stringify(mut
 const hhmm=ms=>{try{return new Date(ms).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})}catch(e){return ''}};
 function list(){
   const l=msgs.filter(m=>m.me||!muted.includes(m.pid));
-  if(!l.length)return '<p class="small mq9-empty">Quiet on the moon right now. Say hi! 👋</p>';
+  if(!l.length)return '<p class="small mq9-empty">Quiet at Mond... no mucho talky talky right now.</p>';
   return l.map(m=>`<article class="mq9-msg ${m.me?'me':''}${m.pend?' pend':''}"><span class="mq9-av">${courierSvg({...CONFIG.look.defaults,...(m.look||{})})}</span><div><b>${E(m.name)}</b> <small>${hhmm(m.at)}</small><p>${E(m.text)}</p></div>${m.me?'':`<button type="button" class="mq9-mute" data-mq9="mute" data-pid="${E(m.pid)}" aria-label="Hide messages from ${E(m.name)}" title="Hide messages from ${E(m.name)}">🔇</button>`}</article>`).join('')}
 const readGet=()=>{try{return +localStorage.getItem('mq-chat-read')||0}catch(e){return 0}};
 const readSet=t=>{try{localStorage.setItem('mq-chat-read',String(t))}catch(e){}};
@@ -171,7 +171,7 @@ async function sendMsg(text){
   const btn=document.querySelector('#mq9-form button');if(btn)btn.disabled=true;
   try{await poll(text)}finally{sending=0;const b2=document.querySelector('#mq9-form button');if(b2)b2.disabled=false}}
 function panelHtml(){
-  return `<div class="mq9-panel-head"><b>💬 Moon chat</b><button type="button" data-mq9="chat-x" aria-label="Close chat">×</button></div><p class="mq9-rules">One open channel for all Lunitos. No private messages. Be kind and don't share personal details.</p><p id="mq9-off" class="mq9-off" hidden>Moon chat is resting right now. 🌙</p><div id="mq9-chatlist" class="mq9-chatlist" aria-live="polite">${list()}</div><p id="mq9-chaterr" class="small mq9-err"></p><p id="mq9-nopost" class="small" hidden>You can read the chat, but posting is switched off for you right now.</p><form id="mq9-form" class="mq9-form" autocomplete="off"><input name="t" maxlength="140" placeholder="Say something nice…" aria-label="Your message"><button class="button primary" type="submit">Send</button></form>`}
+  return `<div class="mq9-panel-head"><b>💬 Mond chat</b><button type="button" data-mq9="chat-x" aria-label="Close chat">×</button></div><p class="mq9-rules">One open channel for all Lunitos in the Universe. No private messages. Be kind and respect 🦄🎪🤗🤡🌈</p><p id="mq9-off" class="mq9-off" hidden>Moon chat is resting right now. 🌙</p><div id="mq9-chatlist" class="mq9-chatlist" aria-live="polite">${list()}</div><p id="mq9-chaterr" class="small mq9-err"></p><p id="mq9-nopost" class="small" hidden>You can read the chat, but posting is switched off for you right now.</p><form id="mq9-form" class="mq9-form" autocomplete="off"><input name="t" maxlength="140" placeholder="Say something nice…" aria-label="Your message"><button class="button primary" type="submit">Send</button></form>`}
 function openPanel(){
   const w=document.querySelector('.map-world');if(!w||!window.mqChatEnabled||!window.mqChat)return;
   closePanel();open=true;unread=0;paintBadge();
@@ -214,7 +214,7 @@ document.addEventListener('click',e=>{
   if(a==='wear'){wearToggle(b.dataset.kind,b.dataset.id);return}
   if(a==='reset-look'){
     const o=document.createElement('div');o.className='mq9-modal';o.id='mq9-modal';o.setAttribute('role','dialog');o.setAttribute('aria-modal','true');
-    o.innerHTML=`<div class="mq9-box"><div class="mq9-emoji" aria-hidden="true">🪄</div><h2>Reset your look?</h2><p>Everything comes off, like when you first landed. Nothing is lost — it all stays in your bag and you can wear it again anytime.</p><div class="mq9-row"><button type="button" class="button primary" data-mq9="reset-yes">Yes, reset</button><button type="button" class="button quiet" data-mq9="close">Keep my look</button></div></div>`;
+    o.innerHTML=`<div class="mq9-box"><div class="mq9-emoji" aria-hidden="true">🪄</div><h2>Reset your look</h2><p>Everything comes off, like when you first landed. Nothing is lost — it all stays in your bag and you can wear it again anytime.</p><div class="mq9-row"><button type="button" class="button primary" data-mq9="reset-yes">Yes, reset</button><button type="button" class="button quiet" data-mq9="close">Keep my look</button></div></div>`;
     document.body.appendChild(o);return}
   if(a==='reset-yes'){const m=document.getElementById('mq9-modal');if(m)m.remove();resetLook();return}
   if(a==='chat-toggle'){if(document.getElementById('mq9-panel'))closePanel();else openPanel();return}

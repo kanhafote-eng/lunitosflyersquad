@@ -112,9 +112,9 @@ function guideSteps(){
   const rw=mqVisibleRewards().slice().sort((a,b)=>a.cost-b.cost).slice(0,4);
   /* build 60: three cards, the whole game */
   return[
-   {ic:'flyer',t:'Hand out flyers',b:'Get free Zirkus Mond flyers at the circus and leave them in cafés, shops and bars in Berlin. Then open Flyers in the side menu and tell us where. Stickers and posters go in the same form.',chips:[chip('flyer',fl+' flyers = 1'),chip('sticker','Sticker +'+fmt(P.stickerPerItem)),chip('poster','Poster +'+fmt(P.posterPerItem))]},
-   {ic:'scope',t:'Spot our stickers',b:'Seen a Zirkus Mond sticker? In Berlin or anywhere in the world: open Stickers, snap a photo and put it on the map.',chips:[chip('scope','Photo +'+CONFIG.spotted.baseBerlin+' or more'),chip('globe','Worldwide')]},
-   {ic:'moon',t:'Earn Mondinos & play',b:'Every action pays Mondinos. Swap them for real prizes at the circus, dress your Lunito and play the games behind the controller button.',chips:rw.slice(0,2).map(r=>chip(rewardIcon(r),r.cost)).concat([chip('star','Games'),chip('tent','Mini Land')])}
+   {ic:'flyer',t:'Hand out flyers',b:'Get stickers & flyers at Zirkus Mond and spread them all around the world to let people know what\'s happening. If you\'re in Berlin, please bring them to cafés, Spätis, Kneipen, kindergartens or any other place you think could help us.',chips:[chip('flyer',fl+' flyers = 1'),chip('sticker','Sticker +'+fmt(P.stickerPerItem)),chip('poster','Poster +'+fmt(P.posterPerItem))]},
+   {ic:'scope',t:'Spot our stickers',b:'Seen a Zirkus Mond sticker? In Berlin or anywhere in the world: open Stickers, take a picture and put it on the map.',chips:[chip('scope','Photo +'+CONFIG.spotted.baseBerlin+' or more'),chip('globe','Worldwide')]},
+   {ic:'moon',t:'Earn Mondinos & play',b:'Every action pays Mondinos 🌙🌙🌙. Swap them for real prizes 🍿🎽🎟️🧢 at Zirkus Mond.',chips:rw.slice(0,2).map(r=>chip(rewardIcon(r),r.cost)).concat([chip('star','Games'),chip('tent','Mini Land')])}
   ]}
 window.mqGuideSteps=window.mqGuideSteps||[];
 mqRenderGuide=function(){const S=guideSteps();window.mqGuideCount=S.length;const i=Math.min(mqGuideIndex,S.length-1),x=S[i],last=i===S.length-1;

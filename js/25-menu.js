@@ -28,5 +28,5 @@ document.addEventListener('click',async e=>{const b=e.target.closest&&e.target.c
   b.disabled=true;box.hidden=false;box.innerHTML='<p class="small">Loading…</p>';
   let h=null;try{h=window.mqPlayerProfile?await mqPlayerProfile(pid):null}catch(x){}
   b.disabled=false;b.textContent='Hide';
-  box.innerHTML=h||'<p class="small">This courier has no public profile yet. They show up in the ranking after their first Mondinos.</p>'},true);
+  box.innerHTML=h||'<p class="small">This Lunito has no public profile yet. They show up in the ranking after their first Mondinos.</p>'},true);
 })();
