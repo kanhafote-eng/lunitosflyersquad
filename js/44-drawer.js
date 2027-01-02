@@ -22,7 +22,7 @@ function build(){if(D)return;
   D.querySelectorAll('.mq62-it').forEach(b=>b.addEventListener('click',()=>{try{window.mqDiag&&mqDiag('tap',b.dataset.k,'drawer')}catch(e){}close(true)}));
   let x0=null;D.addEventListener('touchstart',e=>{x0=e.touches[0].clientX},{passive:true});
   D.addEventListener('touchmove',e=>{if(x0!=null&&e.touches[0].clientX-x0<-45){x0=null;close()}},{passive:true});
-  document.body.appendChild(S);document.body.appendChild(D)}
+  document.body.appendChild(S);document.body.appendChild(D);try{window.mqLangPlace&&mqLangPlace()}catch(e){}}
 function isOpen(){return !!D&&D.classList.contains('on')}
 function open(){if(!onMap())return;build();S.hidden=false;D.inert=false;D.setAttribute('aria-hidden','false');
   requestAnimationFrame(()=>{D.classList.add('on');S.classList.add('on')});tabState(true);
