@@ -1,0 +1,18 @@
+{
+  "name": "MondQuest · Zirkus Mond",
+  "short_name": "MondQuest",
+  "description": "Become a Lunito! Help Zirkus Mond spread the word, collect Mondinos and win real prizes.",
+  "id": "./",
+  "start_url": "./?source=app",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#09131c",
+  "theme_color": "#09131c",
+  "lang": "en",
+  "icons": [
+    {"src": "assets/icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "assets/icon-512.png", "sizes": "512x512", "type": "image/png"},
+    {"src": "assets/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}
