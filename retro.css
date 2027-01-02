@@ -949,3 +949,29 @@ body.mq33-open #app{visibility:hidden}
 .mq64-near small{display:block;font-size:11px;opacity:.85;line-height:1.1}
 .mq64-near b{display:block;font:800 17px/1.1 "Baloo 2","Trebuchet MS",system-ui,sans-serif;color:#FF6B8B}
 .mq64-near em{display:block;max-width:170px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-style:normal;font-size:11px;opacity:.85;line-height:1.2}
+/* build 66: Cargo chest under the Games button, Moon card */
+html[data-theme] .map-world .world-shortcut.mq66-chest{right:12px!important;left:auto!important;--mqc:#FFB84D}
+.mq66-ov{position:fixed;inset:0;z-index:6000;background:rgba(3,8,30,.8);display:flex;align-items:center;justify-content:center;padding:14px;overflow:auto}
+.mq66-box{width:min(460px,100%);padding:18px;border-radius:22px;border:1.5px solid #FFD666;background:#0b1a52;color:#fff;box-shadow:0 0 24px rgba(255,214,102,.35);text-align:center}
+.mq66-box h2{margin:0 0 6px;font:800 22px/1.2 "Baloo 2","Trebuchet MS",system-ui,sans-serif;color:#FFD666}
+.mq66-box p{font-size:14px;line-height:1.45;margin:6px 0}
+.mq66-pic img{display:block;width:100%;max-width:300px;margin:10px auto;border-radius:14px}
+.mq66-code b{color:#FFD666;font-size:18px;letter-spacing:1px}
+.mq66-row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:10px}
+.mq66-open{margin-top:10px}
+.mq66-prog{margin:12px 0 16px;padding:12px 14px;border-radius:16px;border:1px solid rgba(255,214,102,.45);background:rgba(10,26,74,.45)}
+.mq66-prog ul{list-style:none;margin:8px 0;padding:0}
+.mq66-prog li{display:flex;flex-direction:column;gap:2px;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.12)}
+.mq66-prog li:last-child{border-bottom:0}
+.mq66-when{font-size:12.5px;font-weight:800;color:#FFD666;text-transform:capitalize}
+.mq66-what,.mq66-what a{font-size:15px;color:inherit}
+.mq66-lang{display:inline-flex;gap:2px;padding:2px;border-radius:999px;border:1.5px solid #FFD666;background:rgba(10,20,60,.9)}
+.mq66-lang button{min-width:38px;min-height:30px;padding:2px 8px;border:0;border-radius:999px;background:none;color:#FFD666;font:800 13px/1 "Baloo 2","Trebuchet MS",system-ui,sans-serif;cursor:pointer}
+.mq66-lang button[aria-pressed="true"]{background:#FFD666;color:#0a1a4a}
+.mq66-lang-top{position:absolute;top:max(12px,env(safe-area-inset-top));right:12px;z-index:5}
+.onboard-panel{position:relative}
+.mq66-lang-row{margin:6px 0 12px}
+.mq62-head .mq66-lang button{min-width:32px;min-height:28px;font-size:12px}
+.mq66-install-d{width:100%;min-height:44px;margin-top:4px;border-radius:14px;border:1.5px dashed #35E6FF;background:rgba(10,20,60,.6);color:#35E6FF;font:800 14px/1.2 "Baloo 2","Trebuchet MS",system-ui,sans-serif;cursor:pointer}
+.mq66-install-p{margin-top:12px}
+.mq66-lang-d{align-self:flex-start;margin:0 0 10px 4px}
